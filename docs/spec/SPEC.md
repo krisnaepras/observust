@@ -156,7 +156,26 @@ curl --fail-with-body --max-time 3 \
 | **Realtime** | Dashboard terbuka menerima grafik per detik, status proses, hasil check, dan Live Tail tanpa reload. Target **p95 ≤ 1 detik** dari sampel siap atau event diterima proses monitoring hingga terlihat di browser pada skenario uji target. Ukur waktu deteksi sumber secara terpisah. |
 | **Status dan kegagalan** | Simulasikan kegagalan HTTP pertama dan kedua, pemulihan, satu proses Docker atau systemd berhenti, sumber putus, dan data kedaluwarsa. UI menjelaskan status dan waktu observasi tanpa mencampur status proses dan HTTP. |
 | **Pencarian dan Live Tail** | Temukan hasil di luar 100 baris terbaru. Uji hasil parsial, sumber tidak tersedia, retensi, perubahan filter, jeda, dan penyambungan ulang. Verifikasi pembacaan upstream ditutup ketika tidak dipakai. |
-| **Isolasi dan beban** | Sumber di luar scope ditolak. Uji log ramai, klien lambat, antrean penuh, dan restart. Catat RAM, CPU, disk, serta respons pada dashboard tertutup, grafik 7 hari, pencarian histori, dan Live Tail. Mulai dari satu dan lima tab pada VPS target. Catat jumlah service, laju log, dan konfigurasi mesin agar hasil dapat diulang. Anggaran RAM ditetapkan dari hasil uji tersebut. |
+| **Isolasi dan beban** | Sumber di luar scope ditolak. Uji log ramai, klien lambat, antrean penuh, dan restart. Catat RAM, CPU, disk, serta respons pada dashboard tertutup, grafik 7 hari, pencarian histori, dan Live Tail. Mulai dari satu dan lima tab pada VPS target. Catat jumlah service, laju log, dan konfigurasi mesin agar hasil dapat diulang. Bandingkan hasil dengan anggaran [§9](#9-anggaran-lightweight-dan-performa). |
 | **UI/UX** | Jalankan skenario **gangguan → Lihat log → temukan baris terkait** di desktop dan mobile, termasuk keyboard. Verifikasi status live, empty state, dan fokus yang tidak berpindah karena data baru. |
 
-Nilai awal seperti timeout, jendela log ±5 menit, dan batas kapasitas di [DESIGN.md](../design/DESIGN.md) dapat dituning dari bukti uji. Tetapkan anggaran RAM dan buktikan target latensi sebelum menyatakan versi pertama siap rilis.
+Nilai awal seperti timeout, jendela log ±5 menit, dan batas kapasitas di [DESIGN.md](../design/DESIGN.md) dapat dituning dari bukti uji. Buktikan target latensi dan seluruh anggaran [§9](#9-anggaran-lightweight-dan-performa) sebelum menyatakan versi pertama siap rilis.
+
+## 9. Anggaran lightweight dan performa
+
+Angka berikut adalah anggaran rilis, bukan hasil ukur. Semuanya dibuktikan pada workload rujukan di M4. Perubahan anggaran hanya dilakukan dengan hasil ukur baru dan dicatat di [CHANGELOG](../CHANGELOG.md).
+
+**Workload rujukan:** VPS 2 vCPU, 2 GiB RAM, disk lokal; 20 service (10 health check interval 30 detik dan 10 sumber log); laju 100 baris log per detik saat Live Tail; retensi 7 hari; satu tab untuk pengukuran latensi dan lima tab untuk uji batas memori.
+
+| Area | Anggaran awal | Bukti |
+| --- | --- | --- |
+| Binary rilis | ≤ 25 MB dengan aset UI tertanam | `ls -lh target/release/monitoring-rust` |
+| RSS saat idle | ≤ 64 MiB setelah 5 menit dengan dashboard tertutup | `VmRSS` di `/proc/<pid>/status` |
+| RSS dengan 5 tab dan Live Tail | ≤ 128 MiB | pengukuran yang sama |
+| CPU | ≤ 2% satu core rata-rata 5 menit dengan dashboard tertutup | `pidstat -p <pid> 1 300` |
+| Startup | ≤ 2 detik dari proses mulai sampai snapshot siap | timestamp log |
+| Latensi realtime | p95 ≤ 1 detik, sesuai [§8](#8-kriteria-penerimaan-versi-pertama) | timestamp sumber dan browser |
+| Bundle UI awal | ≤ 250 KB gzip untuk route pertama | laporan build Vite |
+| Disk histori | ≤ 500 MB untuk 7 hari | ukuran database setelah uji retensi |
+
+Anggaran ini mengikat implementasi: tanpa database eksternal, tanpa buffer tak terbatas, dan tanpa polling yang lebih rapat dari interval yang dibutuhkan. Jika satu fitur melewati anggaran, ukur penyebabnya sebelum menaikkan angka.

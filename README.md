@@ -4,6 +4,8 @@ Monitoring internal untuk **VPS Linux, layanan HTTP, dan log Docker atau systemd
 
 **Status proyek** — perencanaan v1.1 selesai, implementasi belum dimulai. Status dan langkah berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md). Perintah instalasi ditambahkan saat binary tersedia.
 
+**Target sumber daya** — lightweight dan high performance: satu binary tanpa database eksternal, buffer berbatas, jalur live terpisah dari histori, dan aset UI tertanam. Anggaran RSS, CPU, startup, ukuran binary, bundle, dan disk ada di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa).
+
 ## Yang dibangun pada versi pertama
 
 | Area | Kemampuan |

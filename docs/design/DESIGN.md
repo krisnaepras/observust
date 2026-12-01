@@ -71,6 +71,8 @@ Gunakan satu package Cargo dengan Rust edition 2024. Kunci toolchain stable yang
 
 Ini setelan awal untuk uji di VPS target. Naikkan kapasitas atau ubah cara kerja setelah melihat hasil ukur, termasuk jumlah koneksi aktif, log yang terlewat, waktu kueri, dan lag database.
 
+Anggaran sumber daya rilis ada di [SPEC §9](../spec/SPEC.md#9-anggaran-lightweight-dan-performa). Tabel di atas mengatur kapasitas operasional; perubahan anggaran harus disertai hasil ukur dan entri [CHANGELOG](../CHANGELOG.md).
+
 ### Adapter sumber dan bagian yang digunakan ulang
 
 - **Journald.** Jalankan `journalctl` dengan argumen terstruktur dari katalog. Gunakan output JSON, batas waktu pencarian, dan mode follow hanya saat diperlukan. Tangani cursor, log teks dan byte, input yang rusak, serta proses yang berhenti. zbus menangani subscription dan snapshot status unit melalui D-Bus. [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html) · [API systemd](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.systemd1.html)

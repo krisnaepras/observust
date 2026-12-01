@@ -45,6 +45,7 @@ Setiap perubahan yang selesai juga mencentang item di [TODO](docs/TODO.md) dan m
 - Jadikan satu fungsi domain sebagai rujukan untuk setiap aturan. Arahkan hasil HTTP melalui fungsi transisi yang sama di semua entry point. Gunakan filter dan normalisasi log bersama untuk pencarian dan Live Tail, dengan adapter menangani perbedaan format sumber.
 - Pisahkan error operasional dari kegagalan konfigurasi. Startup mengembalikan pesan yang memuat field atau sumber bermasalah. Kerusakan satu sumber saat runtime ditampilkan pada sumber tersebut dan service monitoring tetap memberi data yang masih tersedia.
 - Jika pengukuran menunjukkan bottleneck, catat skenario, ukuran data, dan metrik sebelum mengubah desain. Pertahankan pembuktian setelah optimasi. Pertimbangkan crate baru, cache, pooling, atau worker tambahan berdasarkan kebutuhan terukur.
+- Anggaran sumber daya di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa) adalah batas rilis. Fitur baru harus muat dalam buffer, antrean, dan anggaran yang ada; jika tidak, ukur penyebabnya dan ajukan perubahan anggaran secara eksplisit.
 
 ### Integrasi antaraplikasi
 

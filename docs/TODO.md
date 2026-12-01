@@ -15,6 +15,7 @@ Belum ada. Pekerjaan berikutnya: **M0 · fondasi proyek**.
 - [x] [ADR](decisions/README.md) 0001–0004, templat, dan aturan penggantian.
 - [x] Repositori git dengan `.gitignore`, `.gitattributes`, dan `.editorconfig`.
 - [ ] Package Cargo tunggal, `rust-toolchain.toml`, dan `Cargo.lock`.
+- [ ] Profil rilis dengan LTO dan strip; catat ukuran binary awal.
 - [ ] Konfigurasi TOML tervalidasi dan katalog sumber ([SPEC §2](spec/SPEC.md#2-identitas-konfigurasi-dan-akses)).
 - [ ] `monitoring-rust doctor` baca-saja dengan redaksi rahasia ([SPEC §2](spec/SPEC.md#cara-mendaftarkan-project)).
 
@@ -43,7 +44,7 @@ Belum ada. Pekerjaan berikutnya: **M0 · fondasi proyek**.
 ## M4 · Uji rilis Linux
 
 - [ ] Jalankan alur operator di VPS target pada desktop, mobile, dan keyboard.
-- [ ] Ukur p95 ≤ 1 detik, beban, dan pemakaian resource; tetapkan anggaran RAM.
+- [ ] Buktikan p95 ≤ 1 detik dan seluruh anggaran [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa): RSS idle dan 5 tab, CPU, startup, binary, bundle UI, serta disk.
 - [ ] Verifikasi isolasi scope, hasil parsial, retensi, dan konkurensi 1–5 tab.
 - [ ] Sertakan contoh TOML, unit systemd, dan panduan instalasi.
 - [ ] Tahap standalone selesai bila semua kriteria di [SPEC §8](spec/SPEC.md#8-kriteria-penerimaan-versi-pertama) terbukti.
@@ -70,7 +71,7 @@ Belum ada. Pekerjaan berikutnya: **M0 · fondasi proyek**.
 
 ## Keputusan terbuka
 
-- Anggaran RAM ditetapkan dari hasil M4; jangan menetapkan angka sebelum ada pengukuran.
+- Angka di [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa) adalah target awal; kunci atau sesuaikan setelah pengukuran M4.
 - Interval 1 detik untuk target kritis hanya dipakai setelah uji beban.
 - Versi SQLite minimum 3.51.3 atau backport resmi perlu dipastikan saat dependensi dikunci.
 - Lisensi proyek belum dipilih; tetapkan sebelum repositori dipublikasikan.
