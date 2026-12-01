@@ -1,0 +1,25 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Frontend
+node_modules/
+dist/
+
+# SQLite lokal
+*.db
+*.db-shm
+*.db-wal
+
+# Rahasia dan konfigurasi lokal
+.env
+.env.*
+
+# Editor dan OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# State lokal tooling
+.opencode/
