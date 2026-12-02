@@ -9,6 +9,7 @@ User=observust
 Group=observust
 SupplementaryGroups=systemd-journal
 Environment=MONITOR_CONFIG=/etc/observust/config.toml
+EnvironmentFile=-/etc/observust/notifications.env
 Environment=MONITOR_LOG=observust=info,tower_http=warn
 ExecStart=/usr/local/bin/observust run
 Restart=on-failure

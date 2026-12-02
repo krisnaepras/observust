@@ -2,16 +2,21 @@ use std::{path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
+use rusqlite::OptionalExtension;
 use serde::Serialize;
 use tokio::sync::{broadcast, mpsc};
 use tokio_rusqlite::{Connection, rusqlite};
 use tracing::{error, warn};
 
 use crate::model::{
-    CheckResultRow, HealthStatus, MetricBucket, Scope, ServerEvent, StreamStateEvent, TransitionRow,
+    CheckResultRow, ErrorEventRequest, ErrorEventView, HealthStatus, IssueDetail, IssueView,
+    MetricBucket, Scope, ServerEvent, StreamStateEvent, TransitionRow,
 };
 
+use crate::errors::ERROR_RETENTION_DAYS;
+
 const MIGRATION_V1: &str = include_str!("../migrations/0001_init.sql");
+const MIGRATION_V2: &str = include_str!("../migrations/0002_errors_and_tokens.sql");
 
 #[derive(Clone)]
 pub struct Storage {
@@ -47,6 +52,35 @@ pub struct TransitionRowView {
     pub observed_at: DateTime<Utc>,
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub struct TokenRecord {
+    pub id: i64,
+    pub name: String,
+    pub project_id: String,
+    pub environment: String,
+    pub service_id: String,
+    pub created_at: DateTime<Utc>,
+    pub last_used_at: Option<DateTime<Utc>>,
+    pub revoked: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct IngestOutcome {
+    pub issue: IssueView,
+    pub duplicate: bool,
+    pub created: bool,
+    pub reopened: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct IssueFilter {
+    pub project_id: Option<String>,
+    pub environment: Option<String>,
+    pub service_id: Option<String>,
+    pub status: Option<String>,
+    pub limit: usize,
+}
+
 impl Storage {
     pub async fn open(path: &Path) -> Result<Self> {
         if let Some(parent) = path.parent() {
@@ -61,11 +95,16 @@ impl Storage {
                 connection.busy_timeout(Duration::from_secs(2))?;
                 connection
                     .execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")?;
-                let version: i64 =
+                let mut version: i64 =
                     connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
                 if version < 1 {
                     connection.execute_batch(MIGRATION_V1)?;
                     connection.execute_batch("PRAGMA user_version = 1;")?;
+                    version = 1;
+                }
+                if version < 2 {
+                    connection.execute_batch(MIGRATION_V2)?;
+                    connection.execute_batch("PRAGMA user_version = 2;")?;
                 }
                 Ok(())
             })
@@ -329,6 +368,334 @@ impl Storage {
             .context("membaca check terakhir")
     }
 
+    pub async fn create_token(
+        &self,
+        scope: Scope,
+        name: String,
+        token_hash: String,
+    ) -> Result<i64> {
+        self.connection
+            .call(move |connection| -> rusqlite::Result<i64> {
+                connection.execute(
+                    "INSERT INTO service_tokens
+                     (token_hash, project_id, environment, service_id, name, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    rusqlite::params![
+                        token_hash,
+                        scope.project_id,
+                        scope.environment,
+                        scope.service_id,
+                        name,
+                        Utc::now().timestamp(),
+                    ],
+                )?;
+                Ok(connection.last_insert_rowid())
+            })
+            .await
+            .context("membuat token service")
+    }
+
+    pub async fn authenticate_token(&self, token_hash: String) -> Result<Option<Scope>> {
+        self.connection
+            .call(move |connection| -> rusqlite::Result<Option<Scope>> {
+                let scope = connection
+                    .query_row(
+                        "SELECT project_id, environment, service_id
+                         FROM service_tokens
+                         WHERE token_hash = ?1 AND revoked_at IS NULL",
+                        [&token_hash],
+                        |row| {
+                            Ok(Scope {
+                                project_id: row.get(0)?,
+                                environment: row.get(1)?,
+                                service_id: row.get(2)?,
+                            })
+                        },
+                    )
+                    .optional()?;
+                if scope.is_some() {
+                    connection.execute(
+                        "UPDATE service_tokens SET last_used_at = ?1 WHERE token_hash = ?2",
+                        rusqlite::params![Utc::now().timestamp(), token_hash],
+                    )?;
+                }
+                Ok(scope)
+            })
+            .await
+            .context("memvalidasi token service")
+    }
+
+    pub async fn list_tokens(&self) -> Result<Vec<TokenRecord>> {
+        self.connection
+            .call(|connection| -> rusqlite::Result<Vec<TokenRecord>> {
+                let mut statement = connection.prepare(
+                    "SELECT id, name, project_id, environment, service_id,
+                            created_at, last_used_at, revoked_at
+                     FROM service_tokens ORDER BY id DESC",
+                )?;
+                let rows = statement
+                    .query_map([], |row| {
+                        Ok(TokenRecord {
+                            id: row.get(0)?,
+                            name: row.get(1)?,
+                            project_id: row.get(2)?,
+                            environment: row.get(3)?,
+                            service_id: row.get(4)?,
+                            created_at: DateTime::from_timestamp(row.get::<_, i64>(5)?, 0)
+                                .unwrap_or_else(Utc::now),
+                            last_used_at: row
+                                .get::<_, Option<i64>>(6)?
+                                .and_then(|value| DateTime::from_timestamp(value, 0)),
+                            revoked: row.get::<_, Option<i64>>(7)?.is_some(),
+                        })
+                    })?
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                Ok(rows)
+            })
+            .await
+            .context("membaca daftar token")
+    }
+
+    pub async fn revoke_token(&self, id: i64) -> Result<bool> {
+        self.connection
+            .call(move |connection| -> rusqlite::Result<bool> {
+                let changed = connection.execute(
+                    "UPDATE service_tokens SET revoked_at = ?1
+                     WHERE id = ?2 AND revoked_at IS NULL",
+                    rusqlite::params![Utc::now().timestamp(), id],
+                )?;
+                Ok(changed > 0)
+            })
+            .await
+            .context("mencabut token")
+    }
+
+    pub async fn ingest_error(
+        &self,
+        scope: Scope,
+        fingerprint: String,
+        request: ErrorEventRequest,
+    ) -> Result<IngestOutcome> {
+        let occurred_at = request.occurred_at.timestamp();
+        let received_at = Utc::now().timestamp();
+        let event_id = request.event_id;
+        let error_type = request.error_type;
+        let message = request.message;
+        let stacktrace = request.stacktrace;
+        let release = request.release;
+        let trace_id = request.trace_id;
+        let request_id = request.request_id;
+        let context = request
+            .context
+            .and_then(|value| serde_json::to_string(&value).ok());
+        let breadcrumbs = request
+            .breadcrumbs
+            .and_then(|value| serde_json::to_string(&value).ok());
+        self.connection
+            .call(move |connection| -> rusqlite::Result<IngestOutcome> {
+                let transaction = connection.transaction()?;
+                let duplicate_issue: Option<i64> = transaction
+                    .query_row(
+                        "SELECT issue_id FROM error_events
+                         WHERE project_id = ?1 AND environment = ?2
+                           AND service_id = ?3 AND event_id = ?4",
+                        rusqlite::params![
+                            scope.project_id,
+                            scope.environment,
+                            scope.service_id,
+                            event_id,
+                        ],
+                        |row| row.get(0),
+                    )
+                    .optional()?;
+                if let Some(issue_id) = duplicate_issue {
+                    let issue = query_issue(&transaction, issue_id)?;
+                    transaction.commit()?;
+                    return Ok(IngestOutcome {
+                        issue,
+                        duplicate: true,
+                        created: false,
+                        reopened: false,
+                    });
+                }
+
+                let existing = transaction
+                    .query_row(
+                        "SELECT id, status FROM issues WHERE fingerprint = ?1",
+                        [&fingerprint],
+                        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?)),
+                    )
+                    .optional()?;
+                let (issue_id, created, reopened) = if let Some((issue_id, status)) = existing {
+                    let reopened = status == "resolved";
+                    transaction.execute(
+                        "UPDATE issues SET
+                           status = 'open',
+                           event_count = event_count + 1,
+                           first_seen = MIN(first_seen, ?1),
+                           last_seen = MAX(last_seen, ?1),
+                           last_message = CASE WHEN ?1 >= last_seen THEN ?2 ELSE last_message END,
+                           last_release = CASE WHEN ?1 >= last_seen
+                             THEN COALESCE(?3, last_release) ELSE last_release END,
+                           last_trace_id = CASE WHEN ?1 >= last_seen
+                             THEN COALESCE(?4, last_trace_id) ELSE last_trace_id END,
+                           last_request_id = CASE WHEN ?1 >= last_seen
+                             THEN COALESCE(?5, last_request_id) ELSE last_request_id END
+                         WHERE id = ?6",
+                        rusqlite::params![
+                            occurred_at,
+                            message,
+                            release,
+                            trace_id,
+                            request_id,
+                            issue_id,
+                        ],
+                    )?;
+                    (issue_id, false, reopened)
+                } else {
+                    transaction.execute(
+                        "INSERT INTO issues
+                         (fingerprint, project_id, environment, service_id, error_type,
+                          status, event_count, first_seen, last_seen, last_message,
+                          last_release, last_trace_id, last_request_id)
+                         VALUES (?1, ?2, ?3, ?4, ?5, 'open', 1, ?6, ?7, ?8, ?9, ?10, ?11)",
+                        rusqlite::params![
+                            fingerprint,
+                            scope.project_id,
+                            scope.environment,
+                            scope.service_id,
+                            error_type,
+                            occurred_at,
+                            occurred_at,
+                            message,
+                            release,
+                            trace_id,
+                            request_id,
+                        ],
+                    )?;
+                    (transaction.last_insert_rowid(), true, false)
+                };
+
+                transaction.execute(
+                    "INSERT INTO error_events
+                     (issue_id, event_id, project_id, environment, service_id,
+                      occurred_at, received_at, message, stacktrace, release,
+                      trace_id, request_id, context, breadcrumbs)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                    rusqlite::params![
+                        issue_id,
+                        event_id,
+                        scope.project_id,
+                        scope.environment,
+                        scope.service_id,
+                        occurred_at,
+                        received_at,
+                        message,
+                        stacktrace,
+                        release,
+                        trace_id,
+                        request_id,
+                        context,
+                        breadcrumbs,
+                    ],
+                )?;
+
+                let issue = query_issue(&transaction, issue_id)?;
+                transaction.commit()?;
+                Ok(IngestOutcome {
+                    issue,
+                    duplicate: false,
+                    created,
+                    reopened,
+                })
+            })
+            .await
+            .context("menyimpan error event")
+    }
+
+    pub async fn list_issues(&self, filter: IssueFilter) -> Result<Vec<IssueView>> {
+        let limit = filter.limit.clamp(1, 500) as i64;
+        self.connection
+            .call(move |connection| -> rusqlite::Result<Vec<IssueView>> {
+                let mut statement = connection.prepare(
+                    "SELECT id, project_id, environment, service_id, error_type, status,
+                            event_count, first_seen, last_seen, last_message,
+                            last_release, last_trace_id, last_request_id
+                     FROM issues
+                     WHERE (?1 IS NULL OR project_id = ?1)
+                       AND (?2 IS NULL OR environment = ?2)
+                       AND (?3 IS NULL OR service_id = ?3)
+                       AND (?4 IS NULL OR status = ?4)
+                     ORDER BY last_seen DESC LIMIT ?5",
+                )?;
+                let rows = statement
+                    .query_map(
+                        rusqlite::params![
+                            filter.project_id,
+                            filter.environment,
+                            filter.service_id,
+                            filter.status,
+                            limit,
+                        ],
+                        issue_from_row,
+                    )?
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                Ok(rows)
+            })
+            .await
+            .context("membaca daftar issue")
+    }
+
+    pub async fn get_issue(&self, id: i64) -> Result<Option<IssueDetail>> {
+        self.connection
+            .call(move |connection| -> rusqlite::Result<Option<IssueDetail>> {
+                let issue = connection
+                    .query_row(
+                        "SELECT id, project_id, environment, service_id, error_type, status,
+                                event_count, first_seen, last_seen, last_message,
+                                last_release, last_trace_id, last_request_id
+                         FROM issues WHERE id = ?1",
+                        [id],
+                        issue_from_row,
+                    )
+                    .optional()?;
+                let Some(issue) = issue else {
+                    return Ok(None);
+                };
+                let mut statement = connection.prepare(
+                    "SELECT id, event_id, occurred_at, received_at, message, stacktrace,
+                            release, trace_id, request_id, context, breadcrumbs
+                     FROM error_events WHERE issue_id = ?1
+                     ORDER BY occurred_at DESC LIMIT 50",
+                )?;
+                let events = statement
+                    .query_map([id], error_event_from_row)?
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                Ok(Some(IssueDetail { issue, events }))
+            })
+            .await
+            .context("membaca detail issue")
+    }
+
+    pub async fn resolve_issue(&self, id: i64) -> Result<Option<IssueView>> {
+        self.connection
+            .call(move |connection| -> rusqlite::Result<Option<IssueView>> {
+                connection.execute("UPDATE issues SET status = 'resolved' WHERE id = ?1", [id])?;
+                connection
+                    .query_row(
+                        "SELECT id, project_id, environment, service_id, error_type, status,
+                                event_count, first_seen, last_seen, last_message,
+                                last_release, last_trace_id, last_request_id
+                         FROM issues WHERE id = ?1",
+                        [id],
+                        issue_from_row,
+                    )
+                    .optional()
+            })
+            .await
+            .context("menandai issue selesai")
+    }
+
     pub async fn checkpoint(&self) -> Result<()> {
         self.connection
             .call(|connection| -> rusqlite::Result<()> {
@@ -353,11 +720,63 @@ impl Storage {
                     "DELETE FROM status_transitions WHERE observed_at < ?1",
                     [before],
                 )?;
-                Ok(metrics + checks + transitions)
+                let error_before = Utc::now().timestamp() - ERROR_RETENTION_DAYS * 86_400;
+                let errors = connection.execute(
+                    "DELETE FROM error_events WHERE occurred_at < ?1",
+                    [error_before],
+                )?;
+                Ok(metrics + checks + transitions + errors)
             })
             .await
             .context("menghapus data kedaluwarsa")
     }
+}
+
+fn issue_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<IssueView> {
+    Ok(IssueView {
+        id: row.get(0)?,
+        project_id: row.get(1)?,
+        environment: row.get(2)?,
+        service_id: row.get(3)?,
+        error_type: row.get(4)?,
+        status: row.get(5)?,
+        event_count: row.get(6)?,
+        first_seen: DateTime::from_timestamp(row.get::<_, i64>(7)?, 0).unwrap_or_else(Utc::now),
+        last_seen: DateTime::from_timestamp(row.get::<_, i64>(8)?, 0).unwrap_or_else(Utc::now),
+        last_message: row.get(9)?,
+        last_release: row.get(10)?,
+        last_trace_id: row.get(11)?,
+        last_request_id: row.get(12)?,
+    })
+}
+
+fn query_issue(connection: &rusqlite::Connection, id: i64) -> rusqlite::Result<IssueView> {
+    connection.query_row(
+        "SELECT id, project_id, environment, service_id, error_type, status,
+                event_count, first_seen, last_seen, last_message,
+                last_release, last_trace_id, last_request_id
+         FROM issues WHERE id = ?1",
+        [id],
+        issue_from_row,
+    )
+}
+
+fn error_event_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ErrorEventView> {
+    let context: Option<String> = row.get(9)?;
+    let breadcrumbs: Option<String> = row.get(10)?;
+    Ok(ErrorEventView {
+        id: row.get(0)?,
+        event_id: row.get(1)?,
+        occurred_at: DateTime::from_timestamp(row.get::<_, i64>(2)?, 0).unwrap_or_else(Utc::now),
+        received_at: DateTime::from_timestamp(row.get::<_, i64>(3)?, 0).unwrap_or_else(Utc::now),
+        message: row.get(4)?,
+        stacktrace: row.get(5)?,
+        release: row.get(6)?,
+        trace_id: row.get(7)?,
+        request_id: row.get(8)?,
+        context: context.and_then(|value| serde_json::from_str(&value).ok()),
+        breadcrumbs: breadcrumbs.and_then(|value| serde_json::from_str(&value).ok()),
+    })
 }
 
 fn parse_status(value: &str) -> HealthStatus {
@@ -448,7 +867,8 @@ impl HistoryQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{CheckResultRow, MetricBucket};
+    use crate::errors::{fingerprint, hash_token};
+    use crate::model::{CheckResultRow, ErrorEventRequest, MetricBucket};
 
     fn bucket(metric: &str, series: &str, start: i64, value: f64) -> MetricBucket {
         MetricBucket {
@@ -511,5 +931,72 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(pruned.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn ingests_deduplicates_and_reopens_issue() {
+        let directory = tempfile::tempdir().unwrap();
+        let storage = Storage::open(&directory.path().join("test.db"))
+            .await
+            .unwrap();
+        let scope = Scope {
+            project_id: "shop".into(),
+            environment: "production".into(),
+            service_id: "api".into(),
+        };
+        let token = "obs_test_token";
+        let id = storage
+            .create_token(scope.clone(), "test".into(), hash_token(token))
+            .await
+            .unwrap();
+        assert!(id > 0);
+        assert_eq!(
+            storage.authenticate_token(hash_token(token)).await.unwrap(),
+            Some(scope.clone())
+        );
+        let request = |event_id: &str, message: &str| ErrorEventRequest {
+            event_id: event_id.into(),
+            occurred_at: Utc::now(),
+            error_type: "DatabaseTimeout".into(),
+            message: message.into(),
+            stacktrace: Some("at db (src/db.rs:10:2)".into()),
+            release: Some("api@1".into()),
+            trace_id: Some("trace".into()),
+            request_id: None,
+            context: None,
+            breadcrumbs: None,
+        };
+        let fp = fingerprint(
+            &scope,
+            "DatabaseTimeout",
+            Some("at db (src/db.rs:10:2)"),
+            "timeout",
+        );
+        let first = storage
+            .ingest_error(scope.clone(), fp.clone(), request("e1", "timeout"))
+            .await
+            .unwrap();
+        assert!(first.created);
+        assert!(!first.duplicate);
+        assert_eq!(first.issue.event_count, 1);
+
+        let duplicate = storage
+            .ingest_error(scope.clone(), fp.clone(), request("e1", "timeout"))
+            .await
+            .unwrap();
+        assert!(duplicate.duplicate);
+        assert_eq!(duplicate.issue.event_count, 1);
+
+        storage.resolve_issue(first.issue.id).await.unwrap();
+        let reopened = storage
+            .ingest_error(scope, fp, request("e2", "timeout lagi"))
+            .await
+            .unwrap();
+        assert!(!reopened.created);
+        assert!(reopened.reopened);
+        assert_eq!(reopened.issue.status, "open");
+        assert_eq!(reopened.issue.event_count, 2);
+        let detail = storage.get_issue(first.issue.id).await.unwrap().unwrap();
+        assert_eq!(detail.events.len(), 2);
     }
 }

@@ -3,9 +3,11 @@ use std::{env, path::PathBuf, process::ExitCode, sync::Arc, time::Duration};
 use anyhow::{Context, Result};
 use chrono::Utc;
 use observust::{
+    alerts::AlertService,
     checks,
     config::{Catalog, Config},
     doctor,
+    errors::{generate_token, hash_token},
     http::{AppState, router},
     live::LiveState,
     logs::LogHub,
@@ -23,8 +25,22 @@ const DEFAULT_CONFIG: &str = "/etc/observust/config.toml";
 enum Command {
     Run,
     Doctor { probe_http: bool },
+    Token(TokenAction),
     Help,
     Version,
+}
+
+enum TokenAction {
+    Create {
+        project_id: String,
+        environment: String,
+        service_id: String,
+        name: String,
+    },
+    List,
+    Revoke {
+        id: i64,
+    },
 }
 
 struct Args {
@@ -84,8 +100,86 @@ async fn main() -> ExitCode {
                 ExitCode::from(1)
             }
         },
+        Command::Token(action) => match run_token(action, &args.config).await {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("Perintah token gagal: {error:#}");
+                ExitCode::from(1)
+            }
+        },
         Command::Help | Command::Version => ExitCode::SUCCESS,
     }
+}
+
+async fn run_token(action: TokenAction, config_path: &std::path::Path) -> Result<()> {
+    let config = Config::load(config_path)?;
+    let storage = Storage::open(&config.database.path).await?;
+    match action {
+        TokenAction::Create {
+            project_id,
+            environment,
+            service_id,
+            name,
+        } => {
+            if project_id.trim().is_empty()
+                || service_id.trim().is_empty()
+                || environment.trim().is_empty()
+            {
+                anyhow::bail!("project, environment, dan service wajib diisi");
+            }
+            let scope = observust::model::Scope {
+                project_id,
+                environment,
+                service_id,
+            };
+            let token = generate_token();
+            let hash = hash_token(&token);
+            let id = storage.create_token(scope.clone(), name, hash).await?;
+            println!("Token service dibuat (ID {id}, hanya ditampilkan sekali):");
+            println!();
+            println!("{token}");
+            println!();
+            println!("Simpan sebagai environment variable di backend:");
+            println!("  export OBSERVUST_TOKEN='{token}'");
+            println!();
+            println!(
+                "Scope: {}/{}/{}",
+                scope.project_id, scope.environment, scope.service_id
+            );
+        }
+        TokenAction::List => {
+            let tokens = storage.list_tokens().await?;
+            if tokens.is_empty() {
+                println!("Belum ada token.");
+                return Ok(());
+            }
+            println!(
+                "{:<5} {:<36} {:<8} {:<24} {:<24}",
+                "ID", "SCOPE", "STATUS", "NAMA", "DIBUAT"
+            );
+            for token in tokens {
+                println!(
+                    "{:<5} {:<36} {:<8} {:<24} {:<24}",
+                    token.id,
+                    format!(
+                        "{}/{}/{}",
+                        token.project_id, token.environment, token.service_id
+                    ),
+                    if token.revoked { "dicabut" } else { "aktif" },
+                    token.name,
+                    token.created_at.to_rfc3339()
+                );
+            }
+        }
+        TokenAction::Revoke { id } => {
+            if storage.revoke_token(id).await? {
+                println!("Token {id} dicabut.");
+            } else {
+                println!("Token {id} tidak ditemukan atau sudah dicabut.");
+            }
+        }
+    }
+    Ok(())
 }
 
 async fn run(catalog: Arc<Catalog>) -> Result<()> {
@@ -98,6 +192,11 @@ async fn run(catalog: Arc<Catalog>) -> Result<()> {
     let history = HistoryQueue::spawn(storage.clone(), events.clone());
     let log_hub = LogHub::new(&catalog, live.clone());
     let client = checks::client().context("membuat HTTP client")?;
+    let alert_client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .context("membuat HTTP client notifikasi")?;
+    let alerts = AlertService::spawn(catalog.notifications.clone(), alert_client);
     let cancel = CancellationToken::new();
 
     let mut tasks: Vec<JoinHandle<()>> = Vec::new();
@@ -111,6 +210,7 @@ async fn run(catalog: Arc<Catalog>) -> Result<()> {
         catalog.clone(),
         live.clone(),
         history.clone(),
+        alerts.clone(),
         client,
         cancel.clone(),
     ));
@@ -130,6 +230,8 @@ async fn run(catalog: Arc<Catalog>) -> Result<()> {
         live: live.clone(),
         storage,
         logs: log_hub,
+        alerts,
+        rate_limiter: Arc::new(observust::http::TokenRateLimiter::new()),
         sse_limit: Arc::new(tokio::sync::Semaphore::new(catalog.max_sse_connections)),
         shutdown: cancel.clone(),
     };
@@ -218,6 +320,7 @@ fn parse_args() -> Result<Args, String> {
         match argument.as_str() {
             "run" => command = Command::Run,
             "doctor" => command = Command::Doctor { probe_http },
+            "token" => command = Command::Token(parse_token_args(&mut args, &mut config)?),
             "--probe-http" => probe_http = true,
             "--config" => {
                 config = args
@@ -236,6 +339,74 @@ fn parse_args() -> Result<Args, String> {
     Ok(Args { command, config })
 }
 
+fn parse_token_args(
+    args: &mut impl Iterator<Item = String>,
+    config: &mut PathBuf,
+) -> Result<TokenAction, String> {
+    let action = args
+        .next()
+        .ok_or("token membutuhkan create, list, atau revoke")?;
+    match action.as_str() {
+        "list" => Ok(TokenAction::List),
+        "revoke" => {
+            let mut id = None;
+            while let Some(argument) = args.next() {
+                match argument.as_str() {
+                    "--id" => {
+                        id = Some(
+                            args.next()
+                                .ok_or("--id membutuhkan angka")?
+                                .parse::<i64>()
+                                .map_err(|_| "--id harus berupa angka")?,
+                        );
+                    }
+                    "--config" => {
+                        *config = args
+                            .next()
+                            .map(PathBuf::from)
+                            .ok_or("--config membutuhkan path")?;
+                    }
+                    other => return Err(format!("argumen token tidak dikenal: {other}")),
+                }
+            }
+            id.map(|id| TokenAction::Revoke { id })
+                .ok_or_else(|| "token revoke membutuhkan --id".to_string())
+        }
+        "create" => {
+            let mut project_id = None;
+            let mut environment = "default".to_string();
+            let mut service_id = None;
+            let mut name = None;
+            while let Some(argument) = args.next() {
+                match argument.as_str() {
+                    "--project" => project_id = args.next(),
+                    "--environment" => {
+                        environment = args.next().ok_or("--environment membutuhkan nilai")?
+                    }
+                    "--service" => service_id = args.next(),
+                    "--name" => name = args.next(),
+                    "--config" => {
+                        *config = args
+                            .next()
+                            .map(PathBuf::from)
+                            .ok_or("--config membutuhkan path")?;
+                    }
+                    other => return Err(format!("argumen token tidak dikenal: {other}")),
+                }
+            }
+            let project_id = project_id.ok_or("token create membutuhkan --project")?;
+            let service_id = service_id.ok_or("token create membutuhkan --service")?;
+            Ok(TokenAction::Create {
+                project_id,
+                environment,
+                service_id: service_id.clone(),
+                name: name.unwrap_or(service_id),
+            })
+        }
+        other => Err(format!("aksi token tidak dikenal: {other}")),
+    }
+}
+
 fn init_tracing() {
     let filter = EnvFilter::try_from_env("MONITOR_LOG")
         .unwrap_or_else(|_| EnvFilter::new("observust=info,tower_http=warn"));
@@ -252,6 +423,9 @@ fn print_help() {
          Pemakaian:\n\
            observust [run] [--config PATH]\n\
            observust doctor [--probe-http] [--config PATH]\n\
+           observust token create --project ID --service ID [--environment ENV] [--name NAMA] [--config PATH]\n\
+           observust token list [--config PATH]\n\
+           observust token revoke --id ID [--config PATH]\n\
          \n\
          Opsi:\n\
            --config PATH   File TOML (default: MONITOR_CONFIG atau {DEFAULT_CONFIG})\n\

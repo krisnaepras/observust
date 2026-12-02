@@ -12,6 +12,13 @@ retention_days = 7
 [host]
 id = "vps-01"
 
+[notifications]
+dashboard_url = "http://127.0.0.1:61234"
+# Isi environment berikut (mis. lewat /etc/observust/notifications.env):
+# OBSERVUST_WEBHOOK_URL=https://hooks.example.com/observust
+# OBSERVUST_TELEGRAM_BOT_TOKEN=...
+# OBSERVUST_TELEGRAM_CHAT_ID=...
+
 # Website atau API yang bisa dicek lewat HTTP.
 [[services]]
 project_id = "website"

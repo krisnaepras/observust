@@ -24,5 +24,6 @@ Tulis saat keputusan mengubah arsitektur, penyimpanan, protokol, atau alur opera
 | [0004](0004-log-langsung-dari-sumber.md) | Log dibaca langsung dari journald atau Docker Engine | Diterima |
 | [0005](0005-installer-systemd.md) | Distribusi lewat installer systemd dan GitHub Releases | Diterima |
 | [0006](0006-docker-multiarch.md) | Image Docker multi-arch sebagai kanal sekunder | Diterima |
+| [0007](0007-push-error-ingest.md) | Error ingest push, token service, dan notifikasi | Diterima |
 
 Templat: [0000-template.md](0000-template.md).

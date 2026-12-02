@@ -78,12 +78,24 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 - [ ] Uji installer dengan systemd asli di Ubuntu 22.04/24.04, Debian 12, dan Rocky 9.
 - [ ] Tambahkan paket `.deb`/`.rpm`, signature artefak, dan SBOM.
 
+## M6 · Error tracking
+
+- [x] `POST /api/v1/error-events` dengan token per service, deduplikasi `event_id`, dan validasi payload.
+- [x] Tabel `error_events`, `issues`, dan `service_tokens`, fingerprint grouping, resolusi, dan regresi.
+- [x] CLI `observust token create|list|revoke`.
+- [x] Halaman Errors dengan stack trace, context, breadcrumbs, release, trace/request ID, dan tautan log lokal.
+- [x] Alert webhook dan Telegram untuk issue baru, regresi, service Down, dan pemulihan.
+- [x] [ROADMAP errors](errors.md), [ADR 0007](decisions/0007-push-error-ingest.md), dan contoh integrasi curl/Node/Python.
+- [ ] Uji Telegram/email pada deployment nyata dan tambahkan cooldown alert yang dapat dikonfigurasi.
+- [ ] SDK bahasa dan korelasi trace otomatis.
+- [ ] Log remote/agent multi-host.
+
 ## Tahap 2 · Errors
 
-- [ ] `POST /api/v1/error-events` dengan token per service, HTTPS, dan deduplikasi `event_id`.
-- [ ] Fingerprint dan pengelompokan issue; simpan stack trace, rilis, dan `trace_id` bila dikirim.
-- [ ] Halaman Errors dengan tautan **Lihat log terkait**.
-- [ ] Korelasi `traceparent` antar service.
+- [x] `POST /api/v1/error-events` dengan token per service, HTTPS, dan deduplikasi `event_id`.
+- [x] Fingerprint dan pengelompokan issue; simpan stack trace, rilis, dan `trace_id` bila dikirim.
+- [x] Halaman Errors dengan tautan **Lihat log terkait** untuk service lokal.
+- [ ] Korelasi `traceparent` otomatis antar service.
 
 ## Tahap 3 · Hub dan agent
 

@@ -1,6 +1,8 @@
+pub mod alerts;
 pub mod checks;
 pub mod config;
 pub mod doctor;
+pub mod errors;
 pub mod http;
 pub mod live;
 pub mod logs;

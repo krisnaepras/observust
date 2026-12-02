@@ -33,6 +33,7 @@ interface AppContextValue {
   setScope: (scope: Scope) => void;
   streamStatus: StreamStatus;
   streamMessage: string | null;
+  errorRevision: number;
   logs: LogEntry[];
   logSourceId: string | null;
   setLogSourceId: (sourceId: string | null) => void;
@@ -100,6 +101,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [scope, setScopeState] = useState<Scope>(readScope);
   const [streamStatus, setStreamStatus] = useState<StreamStatus>("connecting");
   const [streamMessage, setStreamMessage] = useState<string | null>(null);
+  const [errorRevision, setErrorRevision] = useState(0);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [logSourceId, setLogSourceId] = useState<string | null>(null);
   const [logIntent, setLogIntent] = useState<LogIntent | null>(null);
@@ -151,6 +153,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const point = JSON.parse((event as MessageEvent<string>).data) as MetricPoint;
       setSnapshot((current) => (current ? appendPoint(current, point) : current));
     });
+    source.addEventListener("error_issue", () => {
+      setErrorRevision((value) => value + 1);
+    });
     source.addEventListener("service_state", (event) => {
       const service = JSON.parse((event as MessageEvent<string>).data) as ServiceView;
       setSnapshot((current) => (current ? mergeService(current, service) : current));
@@ -190,6 +195,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setScope,
       streamStatus,
       streamMessage,
+      errorRevision,
       logs,
       logSourceId,
       setLogSourceId,
@@ -205,6 +211,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setScope,
       streamStatus,
       streamMessage,
+      errorRevision,
       logs,
       logSourceId,
       logIntent,

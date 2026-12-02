@@ -35,6 +35,9 @@ export function AppLayout() {
           <Link to="/services" activeProps={{ className: "nav-link nav-link--active" }} className="nav-link">
             Layanan
           </Link>
+          <Link to="/errors" activeProps={{ className: "nav-link nav-link--active" }} className="nav-link">
+            Errors
+          </Link>
           <Link to="/logs" activeProps={{ className: "nav-link nav-link--active" }} className="nav-link">
             Logs
           </Link>
@@ -100,7 +103,7 @@ export function AppLayout() {
       </main>
 
       <footer className="app-footer">
-        <span>Observust v0.1.0</span>
+        <span>Observust v0.2.0</span>
         <span>Data host disampling setiap detik. Histori mengikuti retensi yang dikonfigurasi.</span>
       </footer>
     </>

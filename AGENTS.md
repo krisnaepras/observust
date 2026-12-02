@@ -14,6 +14,7 @@ Panduan ini berlaku untuk seluruh repositori **Observust**. Produk ini adalah al
 | Mengapa keputusan arsitektur diambil dan apakah masih berlaku? | [docs/decisions/README.md](docs/decisions/README.md) |
 | Perubahan apa yang sudah terjadi? | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 | Bagaimana service dipasang dan dirilis? | [docs/install.md](docs/install.md) |
+| Bagaimana backend mengirim error dan alert? | [docs/errors.md](docs/errors.md) |
 
 ## Dokumentasi hidup
 

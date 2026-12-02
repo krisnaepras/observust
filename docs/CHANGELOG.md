@@ -4,9 +4,25 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 
 ## [Unreleased]
 
+Belum ada perubahan setelah `0.2.0`.
+
+## [0.2.0] - 2026-12-02
+
+### Ditambahkan
+
+- Ingest error `POST /api/v1/error-events` dengan token per service, deduplikasi `event_id`, validasi payload, dan rate limit.
+- Tabel SQLite `service_tokens`, `issues`, dan `error_events`; fingerprint grouping, status open/resolved, regresi, dan retensi event 30 hari.
+- CLI `observust token create|list|revoke` dengan token hanya ditampilkan sekali dan disimpan sebagai hash.
+- Halaman **Errors** dengan daftar issue, stack trace, context, breadcrumbs, release, trace/request ID, resolusi, dan tautan log lokal.
+- Notifikasi webhook dan Telegram untuk issue baru, regresi, service Down, dan pemulihan.
+- [docs/errors.md](errors.md), [ADR 0007](decisions/0007-push-error-ingest.md), dan contoh curl/Node/Python.
+- Migrasi SQLite v2 dan pengujian ingest/deduplikasi/regresi/token (19 tes).
+
 ### Diubah
 
-- README diselaraskan dengan nama Observust, URL installer dan image GHCR `krisnaepras/observust`, perintah CLI, serta jalur config Docker.
+- Versi produk menjadi `0.2.0`; unit systemd membaca `/etc/observust/notifications.env`.
+- Dashboard menampilkan navigasi **Errors**.
+- README diselaraskan dengan nama Observust, URL installer dan image GHCR, perintah CLI, serta jalur config Docker.
 - Manifest GHCR publik `linux/amd64`/`linux/arm64` diterbitkan untuk `v0.1.0`.
 - Path contoh config Docker di [install.md](install.md) diperbaiki menjadi `packaging/config.docker.toml`.
 

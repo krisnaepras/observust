@@ -289,6 +289,7 @@ pub struct StreamStateEvent {
 pub enum ServerEvent {
     MetricSample(MetricPoint),
     ServiceState(Box<ServiceView>),
+    ErrorIssue(Box<IssueView>),
     StreamState(StreamStateEvent),
 }
 
@@ -297,6 +298,7 @@ impl ServerEvent {
         match self {
             Self::MetricSample(_) => "metric_sample",
             Self::ServiceState(_) => "service_state",
+            Self::ErrorIssue(_) => "error_issue",
             Self::StreamState(_) => "stream_state",
         }
     }
@@ -305,10 +307,77 @@ impl ServerEvent {
         match self {
             Self::MetricSample(point) => serde_json::to_string(point),
             Self::ServiceState(service) => serde_json::to_string(service),
+            Self::ErrorIssue(issue) => serde_json::to_string(issue),
             Self::StreamState(state) => serde_json::to_string(state),
         }
         .unwrap_or_else(|_| "{}".into())
     }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ErrorEventRequest {
+    pub event_id: String,
+    pub occurred_at: DateTime<Utc>,
+    pub error_type: String,
+    pub message: String,
+    #[serde(default)]
+    pub stacktrace: Option<String>,
+    #[serde(default)]
+    pub release: Option<String>,
+    #[serde(default)]
+    pub trace_id: Option<String>,
+    #[serde(default)]
+    pub request_id: Option<String>,
+    #[serde(default)]
+    pub context: Option<serde_json::Value>,
+    #[serde(default)]
+    pub breadcrumbs: Option<serde_json::Value>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct IssueView {
+    pub id: i64,
+    pub project_id: String,
+    pub environment: String,
+    pub service_id: String,
+    pub error_type: String,
+    pub status: String,
+    pub event_count: i64,
+    pub first_seen: DateTime<Utc>,
+    pub last_seen: DateTime<Utc>,
+    pub last_message: String,
+    pub last_release: Option<String>,
+    pub last_trace_id: Option<String>,
+    pub last_request_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ErrorEventView {
+    pub id: i64,
+    pub event_id: String,
+    pub occurred_at: DateTime<Utc>,
+    pub received_at: DateTime<Utc>,
+    pub message: String,
+    pub stacktrace: Option<String>,
+    pub release: Option<String>,
+    pub trace_id: Option<String>,
+    pub request_id: Option<String>,
+    pub context: Option<serde_json::Value>,
+    pub breadcrumbs: Option<serde_json::Value>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct IssueDetail {
+    #[serde(flatten)]
+    pub issue: IssueView,
+    pub events: Vec<ErrorEventView>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct IngestResponse {
+    pub issue_id: i64,
+    pub duplicate: bool,
+    pub status: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

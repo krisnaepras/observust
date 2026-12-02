@@ -10,6 +10,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use crate::{
+    alerts::AlertService,
     config::{Catalog, CheckSpec},
     live::LiveState,
     model::{CheckResultRow, CheckView, HealthStatus, ServiceKey, TransitionRow},
@@ -44,6 +45,7 @@ pub fn spawn_checks(
     catalog: Arc<Catalog>,
     live: Arc<LiveState>,
     history: HistoryQueue,
+    alerts: Arc<AlertService>,
     client: Client,
     cancel: CancellationToken,
 ) -> Vec<JoinHandle<()>> {
@@ -60,6 +62,7 @@ pub fn spawn_checks(
             spec,
             live.clone(),
             history.clone(),
+            alerts.clone(),
             client.clone(),
             semaphore.clone(),
             cancel.clone(),
@@ -75,6 +78,7 @@ async fn run_check(
     spec: CheckSpec,
     live: Arc<LiveState>,
     history: HistoryQueue,
+    alerts: Arc<AlertService>,
     client: Client,
     semaphore: Arc<Semaphore>,
     cancel: CancellationToken,
@@ -151,6 +155,11 @@ async fn run_check(
                     reason: reason.clone(),
                 }));
                 if changed {
+                    if next == HealthStatus::Down {
+                        alerts.service_down(&key, &reason);
+                    } else if previous == HealthStatus::Down && next == HealthStatus::Up {
+                        alerts.service_up(&key);
+                    }
                     history.submit(HistoryCmd::Transition(TransitionRow {
                         scope: key.as_scope(),
                         target_id: target_id.clone(),

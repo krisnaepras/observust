@@ -13,7 +13,7 @@ curl -fsSL https://github.com/krisnaepras/observust/releases/latest/download/ins
   | sudo bash -s -- --start
 ```
 
-Installer yang diunduh dari halaman Releases sudah memuat nama repo dan tag rilis. Installer dari rilis `v0.1.0` akan memasang `v0.1.0`; gunakan halaman Releases terbaru untuk versi terbaru. URL di atas sudah menunjuk repositori ini.
+Installer yang diunduh dari halaman Releases sudah memuat nama repo dan tag rilis. Installer dari rilis `v0.2.0` akan memasang `v0.2.0`; gunakan halaman Releases terbaru untuk versi terbaru. URL di atas sudah menunjuk repositori ini.
 
 ## Yang dilakukan installer
 
@@ -106,8 +106,8 @@ Catatan penting:
 Unduh tarball dan checksum dari halaman Releases:
 
 ```bash
-curl -fsSLO https://github.com/krisnaepras/observust/releases/download/v0.1.0/SHA256SUMS
-curl -fsSLO https://github.com/krisnaepras/observust/releases/download/v0.1.0/observust-x86_64-unknown-linux-gnu.tar.gz
+curl -fsSLO https://github.com/krisnaepras/observust/releases/download/v0.2.0/SHA256SUMS
+curl -fsSLO https://github.com/krisnaepras/observust/releases/download/v0.2.0/observust-x86_64-unknown-linux-gnu.tar.gz
 sha256sum -c --ignore-missing SHA256SUMS
 tar -tzf observust-x86_64-unknown-linux-gnu.tar.gz
 ```

@@ -2,7 +2,7 @@
 
 Observability untuk satu VPS Linux: metrik host, health check HTTP, dan log Docker atau systemd dalam satu dashboard realtime. Satu service Rust, SQLite lokal, dan UI React tertanam di dalam binary.
 
-**Status proyek** — `v0.1.0` standalone sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Status proyek** — `v0.2.0` standalone sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 **Target sumber daya** — lightweight dan high performance: satu binary tanpa database eksternal, buffer berbatas, jalur live terpisah dari histori, dan aset UI tertanam. Anggaran RSS, CPU, startup, ukuran binary, bundle, dan disk ada di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa).
 
@@ -12,10 +12,25 @@ Observability untuk satu VPS Linux: metrik host, health check HTTP, dan log Dock
 | --- | --- |
 | **Ringkasan** | Kondisi layanan dan grafik CPU, RAM, disk, serta jaringan. Sampel host setiap detik, histori agregat 30 detik. |
 | **Layanan** | Health check HTTP, latensi, riwayat hasil dan transisi, serta status proses Docker atau systemd. |
+| **Errors** | Ingest error bertoken, deduplikasi event, grouping issue, stack trace, resolusi, dan notifikasi webhook/Telegram. |
 | **Logs** | Pencarian journald atau Docker Engine, filter level dan kata kunci, paginasi cursor, hasil parsial, dan **Live Tail** per sumber. |
 | **Deployment** | Satu binary Linux dengan UI React tertanam. SQLite lokal, retensi 7 hari, dan `doctor` baca-saja. |
 
 Dashboard menerima data baru dari Axum melalui **Server-Sent Events (SSE)**. Event proses dan log diteruskan saat diterima. Riwayat metrik dan hasil check disimpan terpisah agar jalur live tidak menunggu penulisan disk.
+
+## Error tracking
+
+Backend mana pun dapat mengirim error ke hub lewat HTTP bertoken, tanpa SDK:
+
+```bash
+sudo observust token create --project shop --service api
+curl -X POST https://hub.example.com/api/v1/error-events \
+  -H "Authorization: Bearer ${OBSERVUST_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{"event_id":"evt-1","occurred_at":"2026-12-02T10:00:00Z","error_type":"DatabaseTimeout","message":"Query timeout"}'
+```
+
+Halaman **Errors** menampilkan issue, jumlah kejadian, stack trace, release, dan tautan ke log lokal. Alert `issue_new`, `issue_regression`, `service_down`, serta `service_up` dikirim ke webhook atau Telegram. Panduan lengkap: [docs/errors.md](docs/errors.md).
 
 ## Mulai cepat
 
@@ -187,12 +202,13 @@ Diukur pada WSL2 Kali (12 vCPU, 7.6 GiB RAM) dengan satu layanan dan fixture log
 
 p95 latensi realtime, RSS pada beban penuh, dan pertumbuhan disk 7 hari belum diukur pada VPS target. Angka tersebut tetap menjadi kriteria rilis di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa).
 
-## Batas verifikasi v0.1.0
+## Batas verifikasi v0.2.0
 
 - Adapter journald diuji dengan fixture `journalctl`; belum diuji terhadap journald asli yang berisi ribuan entri.
 - Adapter Docker Engine dan systemd sudah dikompilasi dan diuji tipe, tetapi belum dijalankan pada host dengan daemon Docker atau systemd aktif.
 - Live Tail, paginasi cursor, filter level/kata kunci, dan hasil parsial diuji lokal; redeploy Compose dan reconnect sumber nyata menunggu verifikasi lapangan.
-- Autentikasi aplikasi, notifikasi, dan tahap Errors/Hub-Agent belum termasuk rilis ini.
+- Autentikasi aplikasi, log remote/agent, dan Hub-Agent belum termasuk rilis ini.
+- Notifikasi email belum tersedia; webhook dan Telegram sudah aktif.
 
 ## Dokumen repositori
 
@@ -200,6 +216,7 @@ Mulai dari [docs/README.md](docs/README.md) untuk indeks dan aturan pemeliharaan
 
 | Dokumen | Kapan dibaca |
 | --- | --- |
+| [docs/errors.md](docs/errors.md) | Integrasi error tracking, token, dan notifikasi. |
 | [docs/install.md](docs/install.md) | Instalasi systemd, Docker, upgrade, uninstall, dan troubleshooting. |
 | [docs/spec/SPEC.md](docs/spec/SPEC.md) | Cakupan, perilaku, kontrak data/API, dan kriteria penerimaan. |
 | [docs/design/DESIGN.md](docs/design/DESIGN.md) | Arsitektur Rust, adapter sumber, kapasitas, layout, dan interaksi UI. |

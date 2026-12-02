@@ -20,6 +20,8 @@ pub struct Config {
     pub database: DatabaseConfig,
     pub host: HostConfig,
     #[serde(default)]
+    pub notifications: NotificationsConfig,
+    #[serde(default)]
     pub services: Vec<ServiceConfig>,
 }
 
@@ -64,6 +66,30 @@ impl Default for DatabaseConfig {
 pub struct HostConfig {
     #[serde(default = "default_host_id")]
     pub id: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotificationsConfig {
+    #[serde(default = "default_dashboard_url")]
+    pub dashboard_url: String,
+    #[serde(default = "default_webhook_env")]
+    pub webhook_url_env: String,
+    #[serde(default = "default_telegram_token_env")]
+    pub telegram_bot_token_env: String,
+    #[serde(default = "default_telegram_chat_env")]
+    pub telegram_chat_id_env: String,
+}
+
+impl Default for NotificationsConfig {
+    fn default() -> Self {
+        Self {
+            dashboard_url: default_dashboard_url(),
+            webhook_url_env: default_webhook_env(),
+            telegram_bot_token_env: default_telegram_token_env(),
+            telegram_chat_id_env: default_telegram_chat_env(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -132,6 +158,7 @@ pub struct Catalog {
     pub database_path: PathBuf,
     pub retention_days: u32,
     pub max_sse_connections: usize,
+    pub notifications: NotificationsConfig,
     pub services: Vec<ServiceEntry>,
     pub sources: HashMap<String, SourceEntry>,
 }
@@ -189,6 +216,16 @@ impl Catalog {
             .listen
             .parse()
             .with_context(|| format!("server.listen tidak valid: {}", config.server.listen))?;
+        let mut notifications = config.notifications.clone();
+        if notifications.dashboard_url.trim().is_empty() {
+            let host = if listen.ip().is_unspecified() {
+                "127.0.0.1".parse().expect("host loopback valid")
+            } else {
+                listen.ip()
+            };
+            notifications.dashboard_url =
+                format!("http://{}", SocketAddr::new(host, listen.port()));
+        }
         if config.server.max_sse_connections == 0 {
             bail!("server.max_sse_connections harus lebih besar dari 0");
         }
@@ -329,6 +366,7 @@ impl Catalog {
             database_path: config.database.path.clone(),
             retention_days: config.database.retention_days,
             max_sse_connections: config.server.max_sse_connections,
+            notifications,
             services,
             sources,
         })
@@ -505,6 +543,22 @@ fn default_host_id() -> String {
     "local".into()
 }
 
+fn default_dashboard_url() -> String {
+    String::new()
+}
+
+fn default_webhook_env() -> String {
+    "OBSERVUST_WEBHOOK_URL".into()
+}
+
+fn default_telegram_token_env() -> String {
+    "OBSERVUST_TELEGRAM_BOT_TOKEN".into()
+}
+
+fn default_telegram_chat_env() -> String {
+    "OBSERVUST_TELEGRAM_CHAT_ID".into()
+}
+
 fn default_environment() -> String {
     "default".into()
 }
@@ -577,6 +631,16 @@ url = \"http://127.0.0.1:9/\"
         .unwrap();
         let catalog = Catalog::from_config(&config).unwrap();
         assert_eq!(catalog.listen.port(), 61234);
+    }
+
+    #[test]
+    fn derives_dashboard_url_from_listen() {
+        let config: Config = toml::from_str(SAMPLE).unwrap();
+        let catalog = Catalog::from_config(&config).unwrap();
+        assert_eq!(
+            catalog.notifications.dashboard_url,
+            "http://127.0.0.1:61234"
+        );
     }
 
     #[test]

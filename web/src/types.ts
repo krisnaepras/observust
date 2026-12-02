@@ -152,6 +152,40 @@ export interface LogQueryResponse {
   scanned: number;
 }
 
+export interface Issue {
+  id: number;
+  project_id: string;
+  environment: string;
+  service_id: string;
+  error_type: string;
+  status: "open" | "resolved";
+  event_count: number;
+  first_seen: string;
+  last_seen: string;
+  last_message: string;
+  last_release: string | null;
+  last_trace_id: string | null;
+  last_request_id: string | null;
+}
+
+export interface ErrorEvent {
+  id: number;
+  event_id: string;
+  occurred_at: string;
+  received_at: string;
+  message: string;
+  stacktrace: string | null;
+  release: string | null;
+  trace_id: string | null;
+  request_id: string | null;
+  context: unknown;
+  breadcrumbs: unknown;
+}
+
+export interface IssueDetail extends Issue {
+  events: ErrorEvent[];
+}
+
 export type Scope = {
   projectId: string | null;
   environment: string | null;

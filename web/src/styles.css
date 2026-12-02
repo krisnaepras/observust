@@ -834,6 +834,138 @@ input[type="text"] {
   border: 0;
 }
 
+.errors-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.issue-panel {
+  min-width: 0;
+}
+
+.issue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.issue-card {
+  width: 100%;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--red);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.issue-card:hover,
+.issue-card--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.issue-card strong {
+  font-size: 14px;
+}
+
+.issue-preview {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.issue-meta {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.issue-status {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+
+.issue-status--open {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.issue-status--resolved {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.issue-detail-panel .detail-panel {
+  margin: 0;
+}
+
+.issue-detail h2 {
+  margin: 4px 0 2px;
+}
+
+.issue-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.issue-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0;
+}
+
+.event-list {
+  display: grid;
+  gap: 8px;
+}
+
+.event-block {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--panel-soft);
+}
+
+.event-block summary {
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.event-block h4 {
+  margin: 10px 0 4px;
+}
+
+.stacktrace {
+  margin: 8px 0 0;
+  padding: 10px;
+  max-height: 320px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 @media (max-width: 1100px) {
   .stat-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -867,6 +999,14 @@ input[type="text"] {
   .chart-grid,
   .detail-grid {
     grid-template-columns: 1fr;
+  }
+
+  .errors-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .issue-summary {
+    grid-template-columns: 1fr 1fr;
   }
 
   .log-toolbar {

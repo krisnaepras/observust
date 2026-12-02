@@ -1,5 +1,7 @@
 import type {
   CheckHistory,
+  Issue,
+  IssueDetail,
   LogQueryRequest,
   LogQueryResponse,
   MetricSeries,
@@ -70,6 +72,30 @@ export function checkHistory(
   return request<CheckHistory>(
     `/api/v1/services/${encodeURIComponent(serviceId)}/checks?${query}`,
   );
+}
+
+export function issues(params: {
+  projectId?: string | null;
+  environment?: string | null;
+  status?: "open" | "resolved" | "all";
+  limit?: number;
+}): Promise<Issue[]> {
+  const query = new URLSearchParams();
+  if (params.projectId) query.set("project_id", params.projectId);
+  if (params.environment) query.set("environment", params.environment);
+  if (params.status && params.status !== "all") query.set("status", params.status);
+  query.set("limit", String(params.limit ?? 100));
+  return request<{ issues: Issue[] }>(`/api/v1/errors/issues?${query}`).then(
+    (body) => body.issues,
+  );
+}
+
+export function issueDetail(id: number): Promise<IssueDetail> {
+  return request<IssueDetail>(`/api/v1/errors/issues/${id}`);
+}
+
+export function resolveIssue(id: number): Promise<Issue> {
+  return request<Issue>(`/api/v1/errors/issues/${id}/resolve`, { method: "POST" });
 }
 
 export function queryLogs(body: LogQueryRequest): Promise<LogQueryResponse> {

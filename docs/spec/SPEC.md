@@ -114,7 +114,10 @@ Rute berikut adalah baseline implementasi. Versikan bentuk payload dan validasi 
 | `POST /api/v1/logs/query` | Pencarian baca-saja dengan filter di body. Respons membawa hasil, cursor lanjutan jika ada, dan informasi cakupan atau hasil parsial. |
 | `GET /api/v1/events` | SSE untuk scope aktif. Kirim `snapshot` awal, lalu perubahan. Jika Live Tail dipilih, terima hanya `source_id` yang terdaftar. |
 | `GET /api/v1/healthz` | Pemeriksaan hidup proses untuk supervisor. Mengembalikan revisi snapshot dan waktu pembuatan. |
-| `POST /api/v1/error-events` | Ingest error aplikasi pada tahap 2. Kredensial pengirim mengikat scope dan `event_id` dipakai untuk deduplikasi. |
+| `POST /api/v1/error-events` | Ingest error aplikasi dengan `Authorization: Bearer`; token mengikat project, environment, dan service. `event_id` dipakai untuk deduplikasi. |
+| `GET /api/v1/errors/issues` | Daftar issue error dengan filter scope dan status. |
+| `GET /api/v1/errors/issues/{id}` | Detail issue beserta 50 event terbaru, stack trace, release, dan trace/request ID. |
+| `POST /api/v1/errors/issues/{id}/resolve` | Tandai issue selesai; event berikutnya membuka kembali issue dan mengirim alert regresi. |
 
 ### Bentuk respons v1
 
@@ -122,7 +125,9 @@ Rute berikut adalah baseline implementasi. Versikan bentuk payload dan validasi 
 - **metrics** menerima `metric`, `series`, `from`, `to`, `max_points` dan mengembalikan titik `{ at, value, peak }` yang sudah di-downsample. Nilai waktu adalah epoch detik.
 - **checks** mengembalikan hasil check terbaru dan transisi status untuk satu layanan dalam rentang yang diminta.
 - **logs/query** mengembalikan `entries`, `next_cursor`, `partial`, `reason`, dan `scanned`. Cursor bersifat opak, terikat pada sumber dan filter, dan halaman default berisi 100 baris. Batas satu pemindaian adalah 5 detik atau 10.000 baris.
-- Error REST memakai amplop `{ "error": "kode_stabil", "message": "pesan aman" }`. `503` menyertakan `Retry-After`.
+- **error-events** menerima `event_id`, `occurred_at`, `error_type`, `message`, serta opsional `stacktrace`, `release`, `trace_id`, `request_id`, `context`, dan `breadcrumbs`. Respons `202` untuk event baru dan `200` untuk duplikat. Token ditolak dengan `401`, rate limit dengan `429`.
+- **errors/issues** mengembalikan issue dengan hitungan kejadian, first/last seen, status, dan metadata terakhir.
+- Error REST memakai amplop `{ "error": "kode_stabil", "message": "pesan aman" }`. `503` dan `429` menyertakan `Retry-After`.
 
 ### Perilaku SSE
 
@@ -132,6 +137,8 @@ Rute berikut adalah baseline implementasi. Versikan bentuk payload dan validasi 
 - Gunakan keepalive, kontrol buffering di proxy, dan batas koneksi global yang dapat dikonfigurasi. Batalkan koneksi lama saat scope berganti. Untuk REST gunakan kode error stabil dan pesan yang aman, termasuk `503` dengan `Retry-After` saat kapasitas operasi terbatas. SSE yang sudah terkirim memakai `stream_state` untuk melaporkan gangguan pada sumber.
 
 ## 6. Kontrak untuk tahap lanjutan
+
+Ingest error, token per service, grouping issue, dan notifikasi sudah tersedia pada `v0.2.0`. Korelasi trace otomatis, SDK bahasa, dan hub–agent masih tahap lanjutan.
 
 - **Errors.** Gunakan `POST /api/v1/error-events` dengan JSON dan `Authorization: Bearer …` melalui HTTPS. Token server mengikat project, environment, dan service. Field minimum `event_id`, `occurred_at` dalam UTC, `error_type`, dan `message`. Simpan `stacktrace`, `release`, `trace_id`, atau `request_id` bila dikirim. Akui event setelah commit, lalu perbarui UI. Deduplicasi kiriman ulang per scope dan kelompokkan issue dengan fingerprint stabil berbasis service, tipe error, dan frame aplikasi yang relevan atau kode error stabil. Kirim melalui jalur error reporting yang terpisah dari request utama dan gunakan timeout terbatas.
 - **Korelasi.** Gunakan `traceparent` pada HTTP dan metadata yang sesuai di antrean. Korelasi membutuhkan setiap service mencatat `trace_id` yang diteruskan. Error browser dikirim dari instrumentasi frontend. [OpenTelemetry Context Propagation](https://opentelemetry.io/docs/concepts/context-propagation/)

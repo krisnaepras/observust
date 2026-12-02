@@ -42,12 +42,14 @@ flowchart TD
 | `src/live.rs` | Snapshot bersama, buffer live, `watch`/`broadcast`, dan perhitungan kesegaran. |
 | `src/logs.rs` | Adapter journald dan Docker Engine, parser, cursor, pencarian, dan `LogHub` untuk Live Tail. |
 | `src/process.rs` | Status proses Docker lewat event Engine dan systemd lewat zbus. |
-| `src/storage.rs` dan `migrations/` | SQLite WAL, migrasi, antrean tulis berbatas, kueri histori, retensi, dan checkpoint. |
+| `src/errors.rs` | Kontrak event error, validasi, fingerprint issue, dan token service. |
+| `src/alerts.rs` | Pengiriman notifikasi webhook dan Telegram dari antrean berbatas. |
+| `src/storage.rs` dan `migrations/` | SQLite WAL, migrasi, antrean tulis berbatas, kueri histori, issue error, token, retensi, dan checkpoint. |
 | `src/http.rs` | Autentikasi akses tingkat bind, REST, SSE, batas koneksi/request, error, dan aset UI. |
 | `src/doctor.rs` | Diagnosis baca-saja untuk data, Docker, journald, systemd, dan probe HTTP. |
 | `web/` | Router, halaman, komponen antarmuka, serta klien API dan SSE. |
 
-Implementasi `v0.1` menyatukan adapter log di `logs.rs` dan adapter proses di `process.rs` agar batas antarmuka tetap kecil. Ekstrak submodule khusus ketika salah satu file melewati sekitar 800 baris, membutuhkan fixture terpisah, atau memiliki dua konsumen nyata.
+Implementasi `v0.1` menyatukan adapter log di `logs.rs` dan adapter proses di `process.rs` agar batas antarmuka tetap kecil. `v0.2` menambahkan jalur push error: aplikasi mengirim event bertoken, hub mengelompokkan menjadi issue, lalu antrean alert mengirim webhook/Telegram tanpa menahan ingest. Ekstrak submodule khusus ketika salah satu file melewati sekitar 800 baris, membutuhkan fixture terpisah, atau memiliki dua konsumen nyata.
 
 Gunakan satu package Cargo dengan Rust edition 2024. Kunci toolchain stable yang dipilih di `rust-toolchain.toml` dan simpan `Cargo.lock`. Mulai dengan file sederhana. Pecah ke subdirektori saat ukuran atau tanggung jawabnya memerlukan itu. Bangun UI pada tahap build, lalu hasilkan binary rilis dengan aset yang tertanam. Axum memberi cache pada aset ber-hash dan melayani fallback SPA hanya untuk navigasi UI.
 
