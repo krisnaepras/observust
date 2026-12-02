@@ -8,7 +8,7 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 ## Sedang dikerjakan
 
 - [ ] Verifikasi lapangan adapter Docker dan systemd pada host Linux dengan daemon aktif.
-- [ ] Publikasikan repo dan tag `v0.1.0`, lalu uji installer systemd di VM bersih.
+- [ ] Verifikasi pull image GHCR dan uji installer systemd di VM Linux bersih.
 
 ## M0 · Fondasi
 
@@ -72,7 +72,7 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 - [x] [docs/install.md](install.md) dan [ADR 0005](decisions/0005-installer-systemd.md).
 - [x] Dockerfile multi-arch `amd64`/`arm64`, image GHCR, healthcheck, `compose.yaml`, dan config Docker.
 - [x] [ADR 0006](decisions/0006-docker-multiarch.md) untuk batas dan keamanan kanal Docker.
-- [ ] Isi `OWNER`/remote GitHub, dorong tag `v0.1.0`, dan verifikasi aset release.
+- [x] Publikasikan repo dan tag [`v0.1.0`](https://github.com/krisnaepras/observust/releases/tag/v0.1.0); aset, checksum, dan installer real sudah diverifikasi.
 - [ ] Uji pull image `amd64`/`arm64` dan `docker compose up` pada host dengan systemd/journald.
 - [ ] Uji installer dengan systemd asli di Ubuntu 22.04/24.04, Debian 12, dan Rocky 9.
 - [ ] Tambahkan paket `.deb`/`.rpm`, signature artefak, dan SBOM.

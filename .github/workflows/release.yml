@@ -92,12 +92,12 @@ jobs:
           set -euo pipefail
           cd dist
           for file in *.tar.gz; do
-            sha256sum "$file" | awk '{print $1}' > "${file}.sha256"
+            sha256sum "$file" > "${file}.sha256"
           done
           sha256sum *.tar.gz > SHA256SUMS
           sed -e "s|__REPO__|${REPOSITORY}|g"               -e "s|^DEFAULT_VERSION=.*|DEFAULT_VERSION=\"${GITHUB_REF_NAME#v}\"|"               ../install.sh > install.sh
           chmod +x install.sh
-          sha256sum install.sh | awk '{print $1}' > install.sh.sha256
+          sha256sum install.sh > install.sh.sha256
           cp ../compose.yaml compose.yaml
           cp ../packaging/config.docker.toml config.docker.toml
 
