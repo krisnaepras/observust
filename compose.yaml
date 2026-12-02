@@ -1,6 +1,6 @@
 services:
   monitoring:
-    image: ${OBSERVUST_IMAGE:-ghcr.io/OWNER/observust:latest}
+    image: ${OBSERVUST_IMAGE:-ghcr.io/krisnaepras/observust:latest}
     container_name: observust
     restart: unless-stopped
     # Network host membuat health check dan metrik jaringan mengikuti host.

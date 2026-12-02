@@ -101,6 +101,5 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 
 - Angka di [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa) adalah target awal; kunci atau sesuaikan setelah pengukuran VPS target.
 - Interval 1 detik untuk target kritis hanya dipakai setelah uji beban.
-- Lisensi proyek belum dipilih; tetapkan sebelum repositori dipublikasikan.
 - Remote git dan URL installer publik belum ditentukan.
 - Signature artefak dan paket `.deb`/`.rpm` ditunda sampai kanal rilis stabil.

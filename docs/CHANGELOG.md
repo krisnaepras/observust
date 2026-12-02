@@ -11,6 +11,7 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 - Workflow CI untuk Rust, frontend, shellcheck installer, dan `bash -n`.
 - Image Docker multi-arch `linux/amd64`/`linux/arm64` dengan healthcheck, `compose.yaml`, config Docker, dan publish GHCR.
 - [docs/install.md](install.md), [ADR 0005](decisions/0005-installer-systemd.md), dan [ADR 0006](decisions/0006-docker-multiarch.md).
+- Lisensi MIT, `SECURITY.md`, URL repo `krisnaepras/observust`, dan label OCI image.
 
 ### Diubah
 

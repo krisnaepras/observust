@@ -51,8 +51,8 @@ Opsi:
   -h, --help          Tampilkan bantuan ini
 
 Contoh:
-  curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh | sudo bash
-  sudo bash install.sh --repo OWNER/observust --version 0.1.0 --start
+  curl -fsSL https://github.com/krisnaepras/observust/releases/latest/download/install.sh | sudo bash
+  sudo bash install.sh --repo krisnaepras/observust --version 0.1.0 --start
 EOF
 }
 

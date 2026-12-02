@@ -19,6 +19,12 @@ COPY --from=web /src/web/dist ./web/dist
 RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="Observust" \
+      org.opencontainers.image.description="Monitoring host, layanan HTTP, log, dan Docker untuk satu VPS Linux" \
+      org.opencontainers.image.source="https://github.com/krisnaepras/observust" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.version="${VERSION}"
 # Versi paket Debian mengikuti snapshot image; pinning per patch membuat rebuild rapuh.
 # hadolint ignore=DL3008
 RUN apt-get update \

@@ -2,20 +2,18 @@
 
 ## Satu perintah
 
-Setelah repo dipublikasikan, ganti `OWNER` dengan organisasi/user GitHub:
-
 ```bash
-curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh | sudo bash
+curl -fsSL https://github.com/krisnaepras/observust/releases/latest/download/install.sh | sudo bash
 ```
 
 Aktifkan service setelah config diisi:
 
 ```bash
-curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh \
+curl -fsSL https://github.com/krisnaepras/observust/releases/latest/download/install.sh \
   | sudo bash -s -- --start
 ```
 
-Installer yang diunduh dari halaman Releases sudah memuat nama repo dan tag rilis. Installer dari rilis `v0.1.0` akan memasang `v0.1.0`; gunakan halaman Releases terbaru untuk versi terbaru. URL di atas hanya perlu disesuaikan sekali saat repo pertama kali dipublikasikan.
+Installer yang diunduh dari halaman Releases sudah memuat nama repo dan tag rilis. Installer dari rilis `v0.1.0` akan memasang `v0.1.0`; gunakan halaman Releases terbaru untuk versi terbaru. URL di atas sudah menunjuk repositori ini.
 
 ## Yang dilakukan installer
 
@@ -82,7 +80,7 @@ Installer yang dipakai harus versi yang sama dengan yang dirender dari repo; jik
 Image tersedia multi-arch di GHCR untuk `linux/amd64` dan `linux/arm64` (setelah repo dan paket GHCR dipublikasikan):
 
 ```bash
-docker pull ghcr.io/OWNER/observust:latest
+docker pull ghcr.io/krisnaepras/observust:latest
 cp examples/config.docker.toml config.toml
 docker compose up -d
 ```
@@ -92,7 +90,7 @@ Compose memakai `network_mode: host`, volume data `/data`, dan mount read-only u
 Untuk menguji image tanpa systemd host, cukup jalankan container dengan config yang tidak memakai sumber journal/D-Bus:
 
 ```bash
-docker run --rm --network host   -v "$PWD/config.toml:/etc/observust/config.toml:ro"   -v observust-data:/data   ghcr.io/OWNER/observust:latest
+docker run --rm --network host   -v "$PWD/config.toml:/etc/observust/config.toml:ro"   -v observust-data:/data   ghcr.io/krisnaepras/observust:latest
 ```
 
 Catatan penting:
@@ -112,7 +110,7 @@ sha256sum -c observust-x86_64-unknown-linux-gnu.tar.gz.sha256
 tar -tzf observust-x86_64-unknown-linux-gnu.tar.gz
 ```
 
-Isi arsip: binary `observust`, unit `observust.service`, dan README. Tidak ada config atau script tambahan.
+Isi arsip: binary `observust`, unit `observust.service`, README, dan LICENSE. Tidak ada config atau script tambahan.
 
 ## Kompatibilitas
 

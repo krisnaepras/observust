@@ -1,5 +1,9 @@
 # Observust
 
+[![CI](https://github.com/krisnaepras/observust/actions/workflows/ci.yml/badge.svg)](https://github.com/krisnaepras/observust/actions/workflows/ci.yml)
+[![Release](https://github.com/krisnaepras/observust/actions/workflows/release.yml/badge.svg)](https://github.com/krisnaepras/observust/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Monitoring internal untuk **VPS Linux, layanan HTTP, dan log Docker atau systemd**. Satu service Rust per VPS mengumpulkan data dan menyajikan dashboard. Operator dapat melihat layanan mana yang terganggu, memeriksa kondisi host, dan membuka log di sekitar kejadian.
 
 **Status proyek** — `v0.1.0` standalone sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
@@ -22,8 +26,7 @@ Dashboard menerima data baru dari Axum melalui **Server-Sent Events (SSE)**. Eve
 Rilis menyediakan installer systemd dengan verifikasi checksum, upgrade, dan uninstall:
 
 ```bash
-# Ganti OWNER dengan organisasi/user GitHub setelah repo dipublikasikan.
-curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh | sudo bash
+curl -fsSL https://github.com/krisnaepras/observust/releases/latest/download/install.sh | sudo bash
 ```
 
 Installer memasang binary, user, direktori, unit systemd, dan config awal. Service tidak dijalankan sampai config diisi; tambahkan `--start` jika ingin langsung mengaktifkannya. Detail opsi, upgrade, uninstall, dan troubleshooting ada di [docs/install.md](docs/install.md).

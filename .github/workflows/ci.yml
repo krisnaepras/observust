@@ -48,4 +48,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y shellcheck
       - run: shellcheck install.sh
       - run: bash -n install.sh
-      - run: bash install.sh --dry-run --repo example/observust
+      - run: bash install.sh --dry-run --repo krisnaepras/observust
