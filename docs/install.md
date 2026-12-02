@@ -106,7 +106,9 @@ Catatan penting:
 Unduh tarball dan checksum dari halaman Releases:
 
 ```bash
-sha256sum -c observust-x86_64-unknown-linux-gnu.tar.gz.sha256
+curl -fsSLO https://github.com/krisnaepras/observust/releases/download/v0.1.0/SHA256SUMS
+curl -fsSLO https://github.com/krisnaepras/observust/releases/download/v0.1.0/observust-x86_64-unknown-linux-gnu.tar.gz
+sha256sum -c --ignore-missing SHA256SUMS
 tar -tzf observust-x86_64-unknown-linux-gnu.tar.gz
 ```
 
