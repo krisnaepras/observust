@@ -7,6 +7,7 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 ### Diubah
 
 - README diselaraskan dengan nama Observust, URL installer dan image GHCR `krisnaepras/observust`, perintah CLI, serta jalur config Docker.
+- Manifest GHCR publik `linux/amd64`/`linux/arm64` diterbitkan untuk `v0.1.0`.
 - Path contoh config Docker di [install.md](install.md) diperbaiki menjadi `packaging/config.docker.toml`.
 
 ## [0.1.0] - 2026-12-02

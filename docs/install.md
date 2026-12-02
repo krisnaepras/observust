@@ -77,7 +77,7 @@ Installer yang dipakai harus versi yang sama dengan yang dirender dari repo; jik
 
 ## Docker
 
-Image tersedia multi-arch di GHCR untuk `linux/amd64` dan `linux/arm64` (setelah repo dan paket GHCR dipublikasikan):
+Image tersedia multi-arch di GHCR untuk `linux/amd64` dan `linux/arm64`:
 
 ```bash
 docker pull ghcr.io/krisnaepras/observust:latest
