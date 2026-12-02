@@ -296,8 +296,9 @@ main() {
         [ -f "$checksum_file" ] || die "checksum tidak ditemukan: ${ARCHIVE}.sha256"
         info "mode arsip lokal: $ARCHIVE"
     else
-        [ "$REPO" != "__REPO__" ] && [ -n "$REPO" ] \
-            || die "installer belum dirender. Gunakan installer dari halaman Releases atau set OBSERVUST_REPO=OWNER/REPO"
+        if [ "$REPO" = "__REPO__" ] || [ -z "$REPO" ]; then
+            die "installer belum dirender. Gunakan installer dari halaman Releases atau set OBSERVUST_REPO=OWNER/REPO"
+        fi
         case "$REPO" in
             */*) ;;
             *) die "--repo harus berformat OWNER/REPO" ;;
