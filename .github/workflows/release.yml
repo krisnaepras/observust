@@ -130,6 +130,18 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Prepare image binaries
+        run: |
+          set -euo pipefail
+          mkdir -p image-bin/amd64 image-bin/arm64
+          tar -xzf artifacts/observust-x86_64-unknown-linux-gnu.tar.gz -C image-bin/amd64
+          tar -xzf artifacts/observust-aarch64-unknown-linux-gnu.tar.gz -C image-bin/arm64
+          test -x image-bin/amd64/observust
+          test -x image-bin/arm64/observust
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -151,6 +163,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
+          file: Dockerfile.release
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
