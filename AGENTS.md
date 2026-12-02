@@ -1,6 +1,6 @@
 # Panduan kerja repositori
 
-Panduan ini berlaku untuk seluruh repositori **Monitoring Rust**. Produk ini adalah alat observasi Linux untuk operator internal. Satu VPS menjalankan satu service monitoring Rust yang melayani metrik, status layanan, log, API, dan dashboard realtime.
+Panduan ini berlaku untuk seluruh repositori **Observust**. Produk ini adalah alat observasi Linux untuk operator internal. Satu VPS menjalankan satu service Observust yang melayani metrik, status layanan, log, API, dan dashboard realtime.
 
 ## Dokumen acuan
 

@@ -33,7 +33,7 @@ run:
 	cargo run --locked -- run --config $(CONFIG)
 
 docker:
-	docker build -t monitoring-rust:dev .
+	docker build -t observust:dev .
 
 clean:
 	cargo clean

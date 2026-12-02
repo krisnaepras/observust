@@ -1,12 +1,12 @@
-# Konfigurasi contoh Monitoring Rust.
-# Salin ke /etc/monitoring-rust/config.toml lalu sesuaikan dengan host.
+# Konfigurasi contoh Observust.
+# Salin ke /etc/observust/config.toml lalu sesuaikan dengan host.
 
 [server]
 listen = "127.0.0.1:61234"
 max_sse_connections = 16
 
 [database]
-path = "/var/lib/monitoring-rust/monitor.db"
+path = "/var/lib/observust/monitor.db"
 retention_days = 7
 
 [host]

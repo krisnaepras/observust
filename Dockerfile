@@ -25,8 +25,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl systemd \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /src/target/release/monitoring-rust /usr/local/bin/monitoring-rust
-COPY packaging/config.docker.toml /etc/monitoring-rust/config.toml
+COPY --from=build /src/target/release/observust /usr/local/bin/observust
+COPY packaging/config.docker.toml /etc/observust/config.toml
 
 RUN mkdir -p /data
 EXPOSE 61234
@@ -35,4 +35,4 @@ STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD ["sh", "-c", "curl -fsS http://127.0.0.1:61234/api/v1/healthz || exit 1"]
 
-ENTRYPOINT ["monitoring-rust", "run", "--config", "/etc/monitoring-rust/config.toml"]
+ENTRYPOINT ["observust", "run", "--config", "/etc/observust/config.toml"]

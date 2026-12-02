@@ -1,4 +1,4 @@
-# Monitoring Rust
+# Observust
 
 Monitoring internal untuk **VPS Linux, layanan HTTP, dan log Docker atau systemd**. Satu service Rust per VPS mengumpulkan data dan menyajikan dashboard. Operator dapat melihat layanan mana yang terganggu, memeriksa kondisi host, dan membuka log di sekitar kejadian.
 
@@ -23,7 +23,7 @@ Rilis menyediakan installer systemd dengan verifikasi checksum, upgrade, dan uni
 
 ```bash
 # Ganti OWNER dengan organisasi/user GitHub setelah repo dipublikasikan.
-curl -fsSL https://github.com/OWNER/monitoring-rust/releases/latest/download/install.sh | sudo bash
+curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh | sudo bash
 ```
 
 Installer memasang binary, user, direktori, unit systemd, dan config awal. Service tidak dijalankan sampai config diisi; tambahkan `--start` jika ingin langsung mengaktifkannya. Detail opsi, upgrade, uninstall, dan troubleshooting ada di [docs/install.md](docs/install.md).
@@ -43,11 +43,11 @@ Prasyarat: Rust stable (dikunci di `rust-toolchain.toml`), Node.js 24+, dan npm.
 
 ```bash
 make build                 # build frontend lalu binary release
-./target/release/monitoring-rust doctor --config examples/config.local.toml
-./target/release/monitoring-rust run --config examples/config.local.toml
+./target/release/observust doctor --config examples/config.local.toml
+./target/release/observust run --config examples/config.local.toml
 ```
 
-Buka `http://127.0.0.1:61234`. Konfigurasi lokal memakai database `/tmp/monitoring-rust/monitor.db` dan health check ke endpoint `healthz` sendiri, sehingga bisa dicoba tanpa root. Untuk konfigurasi produksi, salin [examples/config.toml](examples/config.toml) ke `/etc/monitoring-rust/config.toml` lalu sesuaikan path database dan daftar layanan. Tanpa `--config`, konfigurasi dibaca dari `MONITOR_CONFIG` atau `/etc/monitoring-rust/config.toml`. Binary juga mendukung `--help` dan `--version`.
+Buka `http://127.0.0.1:61234`. Konfigurasi lokal memakai database `/tmp/observust/monitor.db` dan health check ke endpoint `healthz` sendiri, sehingga bisa dicoba tanpa root. Untuk konfigurasi produksi, salin [examples/config.toml](examples/config.toml) ke `/etc/observust/config.toml` lalu sesuaikan path database dan daftar layanan. Tanpa `--config`, konfigurasi dibaca dari `MONITOR_CONFIG` atau `/etc/observust/config.toml`. Binary juga mendukung `--help` dan `--version`.
 
 Default `listen` adalah `127.0.0.1:61234`, dipilih di luar port framework umum dan di luar rentang ephemeral Linux. Ubah `[server].listen` bila port tersebut sudah dipakai.
 
@@ -62,7 +62,7 @@ Satu blok `[[services]]` memuat identitas layanan dan minimal satu sumber: `[ser
 listen = "127.0.0.1:61234"
 
 [database]
-path = "/var/lib/monitoring-rust/monitor.db"
+path = "/var/lib/observust/monitor.db"
 retention_days = 7
 
 [host]
@@ -95,15 +95,15 @@ Konfigurasi divalidasi saat startup dan oleh `doctor`. `doctor` memeriksa direkt
 ## Deployment systemd
 
 ```bash
-sudo install -m 0755 target/release/monitoring-rust /usr/local/bin/
-sudo useradd --system --home /var/lib/monitoring-rust --shell /usr/sbin/nologin monitoring-rust
-sudo install -d -o monitoring-rust -g monitoring-rust /var/lib/monitoring-rust
-sudo install -d -o root -g monitoring-rust /etc/monitoring-rust
-sudo install -m 0640 -o root -g monitoring-rust examples/config.toml /etc/monitoring-rust/config.toml
-sudo install -m 0644 packaging/monitoring-rust.service /etc/systemd/system/
+sudo install -m 0755 target/release/observust /usr/local/bin/
+sudo useradd --system --home /var/lib/observust --shell /usr/sbin/nologin observust
+sudo install -d -o observust -g observust /var/lib/observust
+sudo install -d -o root -g observust /etc/observust
+sudo install -m 0640 -o root -g observust examples/config.toml /etc/observust/config.toml
+sudo install -m 0644 packaging/observust.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now monitoring-rust
-sudo journalctl -u monitoring-rust -f
+sudo systemctl enable --now observust
+sudo journalctl -u observust -f
 ```
 
 Unit contoh menjalankan proses sebagai user khusus, memberi akses baca `systemd-journal`, dan membatasi filesystem. Untuk Docker Engine, tambahkan grup `docker` sebagai drop-in (akses socket Docker setara dengan akses root) atau gunakan otorisasi Engine yang sesuai. Jangan memberi akses socket kepada user yang tidak tepercaya.

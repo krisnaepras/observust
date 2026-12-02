@@ -2,7 +2,7 @@ use std::{env, path::PathBuf, process::ExitCode, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
 use chrono::Utc;
-use monitoring_rust::{
+use observust::{
     checks,
     config::{Catalog, Config},
     doctor,
@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
-const DEFAULT_CONFIG: &str = "/etc/monitoring-rust/config.toml";
+const DEFAULT_CONFIG: &str = "/etc/observust/config.toml";
 
 enum Command {
     Run,
@@ -38,7 +38,7 @@ async fn main() -> ExitCode {
         Ok(args) => args,
         Err(message) => {
             eprintln!("{message}");
-            eprintln!("Jalankan `monitoring-rust --help` untuk bantuan.");
+            eprintln!("Jalankan `observust --help` untuk bantuan.");
             return ExitCode::from(2);
         }
     };
@@ -47,7 +47,7 @@ async fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if matches!(args.command, Command::Version) {
-        println!("monitoring-rust {}", env!("CARGO_PKG_VERSION"));
+        println!("observust {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
     init_tracing();
@@ -143,7 +143,7 @@ async fn run(catalog: Arc<Catalog>) -> Result<()> {
         "server siap"
     );
     println!(
-        "Monitoring Rust berjalan di http://{} ({} service, {} sumber log)",
+        "Observust berjalan di http://{} ({} service, {} sumber log)",
         catalog.listen,
         catalog.services.len(),
         catalog.sources.len()
@@ -238,7 +238,7 @@ fn parse_args() -> Result<Args, String> {
 
 fn init_tracing() {
     let filter = EnvFilter::try_from_env("MONITOR_LOG")
-        .unwrap_or_else(|_| EnvFilter::new("monitoring_rust=info,tower_http=warn"));
+        .unwrap_or_else(|_| EnvFilter::new("observust=info,tower_http=warn"));
     tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_target(false)
@@ -247,11 +247,11 @@ fn init_tracing() {
 
 fn print_help() {
     println!(
-        "Monitoring Rust {}\n\
+        "Observust {}\n\
          \n\
          Pemakaian:\n\
-           monitoring-rust [run] [--config PATH]\n\
-           monitoring-rust doctor [--probe-http] [--config PATH]\n\
+           observust [run] [--config PATH]\n\
+           observust doctor [--probe-http] [--config PATH]\n\
          \n\
          Opsi:\n\
            --config PATH   File TOML (default: MONITOR_CONFIG atau {DEFAULT_CONFIG})\n\

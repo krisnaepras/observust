@@ -5,7 +5,7 @@
 listen = "127.0.0.1:61234"
 
 [database]
-path = "/tmp/monitoring-rust/monitor.db"
+path = "/tmp/observust/monitor.db"
 retention_days = 7
 
 [host]
@@ -14,7 +14,7 @@ id = "local"
 [[services]]
 project_id = "demo"
 service_id = "self"
-name = "Monitoring Rust (self check)"
+name = "Observust (self check)"
 
 [services.check]
 url = "http://127.0.0.1:61234/api/v1/healthz"

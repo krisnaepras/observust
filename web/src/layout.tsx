@@ -23,7 +23,7 @@ export function AppLayout() {
           <Link to="/" className="brand-link">
             <span className="brand-mark" aria-hidden="true" />
             <span>
-              <strong>Monitoring Rust</strong>
+              <strong>Observust</strong>
               <small>Host, layanan, dan log dalam satu dashboard</small>
             </span>
           </Link>
@@ -100,7 +100,7 @@ export function AppLayout() {
       </main>
 
       <footer className="app-footer">
-        <span>Monitoring Rust v0.1.0</span>
+        <span>Observust v0.1.0</span>
         <span>Data host disampling setiap detik. Histori mengikuti retensi yang dikonfigurasi.</span>
       </footer>
     </>

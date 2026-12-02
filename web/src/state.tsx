@@ -44,7 +44,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const SCOPE_KEY = "monitoring-rust.scope";
+const SCOPE_KEY = "observust.scope";
 
 function readScope(): Scope {
   try {

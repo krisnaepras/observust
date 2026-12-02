@@ -18,7 +18,7 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 - [x] Package Cargo tunggal, `rust-toolchain.toml` 1.100.1, dan `Cargo.lock`.
 - [x] Profil rilis LTO + strip; binary 15 MB.
 - [x] Konfigurasi TOML tervalidasi dan katalog sumber ([SPEC §2](spec/SPEC.md#2-identitas-konfigurasi-dan-akses)).
-- [x] `monitoring-rust doctor` baca-saja dengan redaksi rahasia ([SPEC §2](spec/SPEC.md#cara-mendaftarkan-project)).
+- [x] `observust doctor` baca-saja dengan redaksi rahasia ([SPEC §2](spec/SPEC.md#cara-mendaftarkan-project)).
 - [x] SQLite bundled 3.54.1, WAL, migrasi `user_version`.
 
 ## M1 · Host live

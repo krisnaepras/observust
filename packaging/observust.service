@@ -1,24 +1,24 @@
 [Unit]
-Description=Monitoring Rust untuk host ini
+Description=Observust untuk host ini
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=monitoring-rust
-Group=monitoring-rust
+User=observust
+Group=observust
 SupplementaryGroups=systemd-journal
-Environment=MONITOR_CONFIG=/etc/monitoring-rust/config.toml
-Environment=MONITOR_LOG=monitoring_rust=info,tower_http=warn
-ExecStart=/usr/local/bin/monitoring-rust run
+Environment=MONITOR_CONFIG=/etc/observust/config.toml
+Environment=MONITOR_LOG=observust=info,tower_http=warn
+ExecStart=/usr/local/bin/observust run
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=15
 
 # Direktori database dan file konfigurasi dikelola operator.
-StateDirectory=monitoring-rust
+StateDirectory=observust
 StateDirectoryMode=0750
-ReadWritePaths=/var/lib/monitoring-rust
+ReadWritePaths=/var/lib/observust
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true

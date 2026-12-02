@@ -1,4 +1,4 @@
-# Dokumentasi Monitoring Rust
+# Dokumentasi Observust
 
 Indeks dokumen. Tujuan produk dan cara memulai ada di [README](../README.md); aturan kerja agen dan kontributor ada di [AGENTS](../AGENTS.md).
 

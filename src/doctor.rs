@@ -14,7 +14,7 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(4);
 
 pub async fn run(catalog: &Catalog, probe_http: bool) -> Result<bool> {
     let mut healthy = true;
-    println!("Monitoring Rust doctor");
+    println!("Observust doctor");
     println!("host        : {}", catalog.host_id);
     println!(
         "listen      : {} (loopback: {})",
@@ -109,7 +109,7 @@ fn check_data_directory(database_path: &Path) -> Result<()> {
         .unwrap_or_else(|| Path::new("."));
     std::fs::create_dir_all(directory)
         .with_context(|| format!("membuat direktori {}", directory.display()))?;
-    let probe = directory.join(".monitoring-rust-doctor");
+    let probe = directory.join(".observust-doctor");
     std::fs::write(&probe, b"ok").context("menulis uji ke direktori data")?;
     std::fs::remove_file(&probe).context("menghapus uji direktori data")?;
     Ok(())

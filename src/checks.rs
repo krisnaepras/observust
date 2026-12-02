@@ -21,7 +21,7 @@ pub fn client() -> reqwest::Result<Client> {
         .redirect(Policy::none())
         .connect_timeout(Duration::from_secs(5))
         .pool_max_idle_per_host(4)
-        .user_agent(concat!("monitoring-rust/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("observust/", env!("CARGO_PKG_VERSION")))
         .build()
 }
 

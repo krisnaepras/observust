@@ -17,7 +17,7 @@ id = "docker-host"
 [[services]]
 project_id = "demo"
 service_id = "self"
-name = "Monitoring Rust (self check)"
+name = "Observust (self check)"
 
 [services.check]
 url = "http://127.0.0.1:61234/api/v1/healthz"

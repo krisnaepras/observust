@@ -18,16 +18,16 @@ Operator internal pada satu VPS Linux dapat mengidentifikasi layanan yang bermas
 ## 2. Identitas, konfigurasi, dan akses
 
 - Gunakan `project_id`, `environment`, `service_id`, dan `host_id` sebagai cakupan data. `instance_id` digunakan jika sumber dapat dibedakan per replika. `target_id` mengidentifikasi health check dan `source_id` mengidentifikasi sumber log. Nama tampilan dan nama container dapat berubah tanpa mengganti identitas histori project dan service.
-- Rust membaca TOML dari `MONITOR_CONFIG`, dengan lokasi default `/etc/monitoring-rust/config.toml` dan listen default `127.0.0.1:61234`. Satu blok `[[services]]` menetapkan identitas layanan. Definisikan check HTTP, satu atau beberapa sumber log, atau keduanya. Validasi ID duplikat dalam cakupannya, pilihan sumber yang saling bertentangan, dan nilai di luar batas saat startup. Konfigurasi diterapkan saat service monitoring dimulai atau direstart.
+- Rust membaca TOML dari `MONITOR_CONFIG`, dengan lokasi default `/etc/observust/config.toml` dan listen default `127.0.0.1:61234`. Satu blok `[[services]]` menetapkan identitas layanan. Definisikan check HTTP, satu atau beberapa sumber log, atau keduanya. Validasi ID duplikat dalam cakupannya, pilihan sumber yang saling bertentangan, dan nilai di luar batas saat startup. Konfigurasi diterapkan saat service monitoring dimulai atau direstart.
 - Untuk satu service baru, `project_id`, `service_id`, dan konfigurasi minimal satu sumber adalah field wajib. Jika kosong, `name` menggunakan `service_id` dan `environment` menggunakan `default`. Bentuk `target_id` dari scope stabil untuk satu check jika operator tidak menuliskannya. Lakukan hal yang sama untuk satu `source_id` log. Jika ada beberapa sumber log pada satu layanan, masing-masing memerlukan `source_id` eksplisit agar referensi tetap stabil saat diurutkan ulang.
 - Target pengecekan HTTP berasal dari konfigurasi admin. REST dan SSE memakai kebijakan akses yang sama. Pada deployment awal, bind ke loopback dan akses melalui SSH, atau melalui reverse proxy tepercaya dengan HTTPS dan autentikasi operator. Sumber yang tersedia tetap dibatasi oleh pemetaan server.
 - Konektor Docker Engine diaktifkan bila aksesnya sudah diotorisasi di host. Pilih container dengan nama atau pasangan `compose_project` dan `compose_service`; keduanya memakai adapter Engine yang sama. Untuk container yang sudah memakai driver `journald`, baca log dari journal berdasarkan nama container yang tercatat. Bila sumber event Engine tidak tersedia, tampilkan status proses sebagai **Tidak tersedia** dan terus tampilkan hasil HTTP yang ada. [Otorisasi Docker Engine](https://docs.docker.com/engine/extend/plugins_authorization/) · [Driver journald](https://docs.docker.com/engine/logging/drivers/journald/) · [Label Compose](https://compose-spec.github.io/compose-spec/container_spec.html)
 
 ### Cara mendaftarkan project
 
-Rilis standalone menyertakan binary Linux, unit systemd contoh, dan contoh TOML. Operator dapat mendaftarkan project dengan satu blok di TOML pusat. Jalankan `monitoring-rust doctor` dengan identitas yang akan menjalankan service untuk memeriksa konfigurasi, lokasi data, dan akses sumber yang tercantum. Diagnosis menampilkan layanan yang dapat dihubungkan dan tindakan yang perlu dilakukan bila ada kendala. Rahasia, isi log, dan parameter sensitif pada URL dikeluarkan dari hasil diagnosis.
+Rilis standalone menyertakan binary Linux, unit systemd contoh, dan contoh TOML. Operator dapat mendaftarkan project dengan satu blok di TOML pusat. Jalankan `observust doctor` dengan identitas yang akan menjalankan service untuk memeriksa konfigurasi, lokasi data, dan akses sumber yang tercantum. Diagnosis menampilkan layanan yang dapat dihubungkan dan tindakan yang perlu dilakukan bila ada kendala. Rahasia, isi log, dan parameter sensitif pada URL dikeluarkan dari hasil diagnosis.
 
-`doctor` menggunakan konfigurasi dan katalog yang sama dengan runtime. Diagnosis bersifat baca-saja. Gunakan `monitoring-rust doctor --probe-http` untuk menjalankan satu probe per target yang terkonfigurasi, dengan timeout dan batas paralel runtime. Konfigurasi inti yang tidak valid atau direktori data yang terbukti tidak dapat diakses menggunakan exit code gagal. Target sedang down, sumber log yang belum aktif, atau akses opsional yang belum dapat diverifikasi ditampilkan sebagai peringatan sehingga operator masih bisa memulai monitoring yang tersedia. Untuk sumber yang belum dapat diverifikasi, tampilkan **Belum terverifikasi**.
+`doctor` menggunakan konfigurasi dan katalog yang sama dengan runtime. Diagnosis bersifat baca-saja. Gunakan `observust doctor --probe-http` untuk menjalankan satu probe per target yang terkonfigurasi, dengan timeout dan batas paralel runtime. Konfigurasi inti yang tidak valid atau direktori data yang terbukti tidak dapat diakses menggunakan exit code gagal. Target sedang down, sumber log yang belum aktif, atau akses opsional yang belum dapat diverifikasi ditampilkan sebagai peringatan sehingga operator masih bisa memulai monitoring yang tersedia. Untuk sumber yang belum dapat diverifikasi, tampilkan **Belum terverifikasi**.
 
 Contoh di bawah menunjukkan tiga jalur yang bisa dicampur dalam file yang sama. Opsi yang tidak ditulis memakai default dari spesifikasi.
 
@@ -36,7 +36,7 @@ Contoh di bawah menunjukkan tiga jalur yang bisa dicampur dalam file yang sama. 
 listen = "127.0.0.1:61234"
 
 [database]
-path = "/var/lib/monitoring-rust/monitor.db"
+path = "/var/lib/observust/monitor.db"
 
 [host]
 id = "vps-01"
@@ -178,7 +178,7 @@ Angka berikut adalah anggaran rilis, bukan hasil ukur. Semuanya dibuktikan pada 
 
 | Area | Anggaran awal | Bukti |
 | --- | --- | --- |
-| Binary rilis | ≤ 25 MB dengan aset UI tertanam | `ls -lh target/release/monitoring-rust` |
+| Binary rilis | ≤ 25 MB dengan aset UI tertanam | `ls -lh target/release/observust` |
 | RSS saat idle | ≤ 64 MiB setelah 5 menit dengan dashboard tertutup | `VmRSS` di `/proc/<pid>/status` |
 | RSS dengan 5 tab dan Live Tail | ≤ 128 MiB | pengukuran yang sama |
 | CPU | ≤ 2% satu core rata-rata 5 menit dengan dashboard tertutup | `pidstat -p <pid> 1 300` |

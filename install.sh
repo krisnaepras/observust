@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Installer systemd untuk monitoring-rust.
+# Installer systemd untuk observust.
 # Nilai __REPO__ diganti otomatis oleh workflow rilis dengan owner/repo GitHub.
 DEFAULT_REPO="__REPO__"
 DEFAULT_VERSION="__DEFAULT_VERSION__"
-REPO="${MONITORING_RUST_REPO:-$DEFAULT_REPO}"
+REPO="${OBSERVUST_REPO:-$DEFAULT_REPO}"
 if [ "$DEFAULT_VERSION" = "__DEFAULT_VERSION__" ]; then
     DEFAULT_VERSION="latest"
 fi
-VERSION="${MONITORING_RUST_VERSION:-$DEFAULT_VERSION}"
-PREFIX="${MONITORING_RUST_PREFIX:-/usr/local}"
-CONFIG_DIR="/etc/monitoring-rust"
-DATA_DIR="/var/lib/monitoring-rust"
-SERVICE_NAME="monitoring-rust"
-SERVICE_USER="monitoring-rust"
+VERSION="${OBSERVUST_VERSION:-$DEFAULT_VERSION}"
+PREFIX="${OBSERVUST_PREFIX:-/usr/local}"
+CONFIG_DIR="/etc/observust"
+DATA_DIR="/var/lib/observust"
+SERVICE_NAME="observust"
+SERVICE_USER="observust"
 CONFIG_FILE="$CONFIG_DIR/config.toml"
 UNIT_DEST="/etc/systemd/system/$SERVICE_NAME.service"
 BIN_DIR=""
@@ -30,7 +30,7 @@ TMP=""
 
 usage() {
     cat <<'EOF'
-Pasang, tingkatkan, atau hapus monitoring-rust.
+Pasang, tingkatkan, atau hapus observust.
 
 Pemakaian:
   curl -fsSL .../install.sh | sudo bash
@@ -51,8 +51,8 @@ Opsi:
   -h, --help          Tampilkan bantuan ini
 
 Contoh:
-  curl -fsSL https://github.com/OWNER/monitoring-rust/releases/latest/download/install.sh | sudo bash
-  sudo bash install.sh --repo OWNER/monitoring-rust --version 0.1.0 --start
+  curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh | sudo bash
+  sudo bash install.sh --repo OWNER/observust --version 0.1.0 --start
 EOF
 }
 
@@ -172,7 +172,7 @@ ensure_config() {
     tmp_config=$(mktemp)
     cat > "$tmp_config" <<EOF
 # Konfigurasi awal dibuat oleh installer.
-# Tambahkan [[services]] lalu jalankan: sudo monitoring-rust doctor --config $CONFIG_FILE
+# Tambahkan [[services]] lalu jalankan: sudo observust doctor --config $CONFIG_FILE
 
 [server]
 listen = "127.0.0.1:61234"
@@ -207,7 +207,7 @@ install_unit() {
     escaped_bin=${BIN//&/\\&}
     escaped_bin=${escaped_bin//|/\\|}
     unit_tmp=$(mktemp)
-    sed "s|/usr/local/bin/monitoring-rust|$escaped_bin|g" "$unit_source" > "$unit_tmp"
+    sed "s|/usr/local/bin/observust|$escaped_bin|g" "$unit_source" > "$unit_tmp"
     install -m 0644 "$unit_tmp" "$UNIT_DEST"
     rm -f "$unit_tmp"
     systemctl daemon-reload
@@ -249,7 +249,7 @@ uninstall() {
         else
             info "config dan database dipertahankan (gunakan --purge untuk menghapus)"
         fi
-        info "monitoring-rust dihapus"
+        info "observust dihapus"
     else
         rm -f "$BIN" "$BIN.bak" "$BIN.new"
         info "binary dihapus: $BIN"
@@ -289,7 +289,7 @@ main() {
     detect_target
 
     local archive_name archive_url checksum_url
-    archive_name="monitoring-rust-${TARGET}.tar.gz"
+    archive_name="observust-${TARGET}.tar.gz"
     if [ -n "$ARCHIVE" ]; then
         [ -f "$ARCHIVE" ] || die "arsip tidak ditemukan: $ARCHIVE"
         checksum_file="${ARCHIVE}.sha256"
@@ -297,7 +297,7 @@ main() {
         info "mode arsip lokal: $ARCHIVE"
     else
         [ "$REPO" != "__REPO__" ] && [ -n "$REPO" ] \
-            || die "installer belum dirender. Gunakan installer dari halaman Releases atau set MONITORING_RUST_REPO=OWNER/REPO"
+            || die "installer belum dirender. Gunakan installer dari halaman Releases atau set OBSERVUST_REPO=OWNER/REPO"
         case "$REPO" in
             */*) ;;
             *) die "--repo harus berformat OWNER/REPO" ;;
@@ -382,7 +382,7 @@ main() {
         info "service belum dijalankan."
         info "Langkah berikutnya:"
         info "  1. sudoedit $CONFIG_FILE"
-        info "  2. sudo monitoring-rust doctor --config $CONFIG_FILE"
+        info "  2. sudo observust doctor --config $CONFIG_FILE"
         info "  3. sudo systemctl enable --now $SERVICE_NAME"
     fi
     info "selesai. Config: $CONFIG_FILE, data: $DATA_DIR"

@@ -1,13 +1,13 @@
 services:
   monitoring:
-    image: ${MONITORING_RUST_IMAGE:-ghcr.io/OWNER/monitoring-rust:latest}
-    container_name: monitoring-rust
+    image: ${OBSERVUST_IMAGE:-ghcr.io/OWNER/observust:latest}
+    container_name: observust
     restart: unless-stopped
     # Network host membuat health check dan metrik jaringan mengikuti host.
     network_mode: host
     volumes:
-      - ./config.toml:/etc/monitoring-rust/config.toml:ro
-      - monitoring-data:/data
+      - ./config.toml:/etc/observust/config.toml:ro
+      - observust-data:/data
       - /var/log/journal:/var/log/journal:ro
       - /run/systemd/journal:/run/systemd/journal:ro
       - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro
@@ -22,4 +22,4 @@ services:
       - no-new-privileges:true
 
 volumes:
-  monitoring-data:
+  observust-data:

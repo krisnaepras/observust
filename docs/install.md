@@ -5,13 +5,13 @@
 Setelah repo dipublikasikan, ganti `OWNER` dengan organisasi/user GitHub:
 
 ```bash
-curl -fsSL https://github.com/OWNER/monitoring-rust/releases/latest/download/install.sh | sudo bash
+curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh | sudo bash
 ```
 
 Aktifkan service setelah config diisi:
 
 ```bash
-curl -fsSL https://github.com/OWNER/monitoring-rust/releases/latest/download/install.sh \
+curl -fsSL https://github.com/OWNER/observust/releases/latest/download/install.sh \
   | sudo bash -s -- --start
 ```
 
@@ -21,10 +21,10 @@ Installer yang diunduh dari halaman Releases sudah memuat nama repo dan tag rili
 
 1. Mendeteksi `x86_64` atau `aarch64` dan mengunduh tarball rilis.
 2. Memverifikasi checksum SHA256 sebelum mengekstrak.
-3. Memasang binary ke `/usr/local/bin`, membuat user sistem `monitoring-rust`, direktori config/data, dan unit systemd.
+3. Memasang binary ke `/usr/local/bin`, membuat user sistem `observust`, direktori config/data, dan unit systemd.
 4. Menulis config awal **hanya jika belum ada**.
 5. Menjalankan `doctor` sebagai user service. Service tidak dijalankan kecuali `--start` atau sebelumnya sudah aktif.
-6. Menghentikan service saat upgrade, mencadangkan binary lama ke `monitoring-rust.bak`, lalu me-restart jika sebelumnya aktif.
+6. Menghentikan service saat upgrade, mencadangkan binary lama ke `observust.bak`, lalu me-restart jika sebelumnya aktif.
 
 Installer tidak menambahkan user ke grup `docker` otomatis karena akses socket Docker setara root. Tambahkan lewat drop-in systemd secara eksplisit bila diperlukan.
 
@@ -45,25 +45,25 @@ Installer tidak menambahkan user ke grup `docker` otomatis karena akses socket D
 Contoh pengujian lokal:
 
 ```bash
-./install.sh --archive ./monitoring-rust-x86_64-unknown-linux-gnu.tar.gz \
+./install.sh --archive ./observust-x86_64-unknown-linux-gnu.tar.gz \
   --no-systemd --prefix "$HOME/.local"
 ```
 
 ## Setelah instalasi
 
 ```bash
-sudoedit /etc/monitoring-rust/config.toml
-sudo monitoring-rust doctor --config /etc/monitoring-rust/config.toml
-sudo systemctl enable --now monitoring-rust
+sudoedit /etc/observust/config.toml
+sudo observust doctor --config /etc/observust/config.toml
+sudo systemctl enable --now observust
 ```
 
 Default dashboard: `http://127.0.0.1:61234`. Untuk akses jarak jauh gunakan SSH tunnel atau reverse proxy HTTPS dengan autentikasi operator. Jangan membuka port ini langsung ke internet.
 
-Config awal berisi host id dari hostname, database di `/var/lib/monitoring-rust/monitor.db`, retensi 7 hari, dan belum ada layanan. Tambahkan `[[services]]` sesuai [SPEC §2](spec/SPEC.md#2-identitas-konfigurasi-dan-akses) sebelum mengaktifkan service.
+Config awal berisi host id dari hostname, database di `/var/lib/observust/monitor.db`, retensi 7 hari, dan belum ada layanan. Tambahkan `[[services]]` sesuai [SPEC §2](spec/SPEC.md#2-identitas-konfigurasi-dan-akses) sebelum mengaktifkan service.
 
 ## Upgrade
 
-Jalankan installer yang sama. Config dan database tidak disentuh. Binary lama disimpan sebagai `/usr/local/bin/monitoring-rust.bak`; service di-restart hanya jika sebelumnya aktif atau `--start` diberikan.
+Jalankan installer yang sama. Config dan database tidak disentuh. Binary lama disimpan sebagai `/usr/local/bin/observust.bak`; service di-restart hanya jika sebelumnya aktif atau `--start` diberikan.
 
 ## Uninstall
 
@@ -82,7 +82,7 @@ Installer yang dipakai harus versi yang sama dengan yang dirender dari repo; jik
 Image tersedia multi-arch di GHCR untuk `linux/amd64` dan `linux/arm64` (setelah repo dan paket GHCR dipublikasikan):
 
 ```bash
-docker pull ghcr.io/OWNER/monitoring-rust:latest
+docker pull ghcr.io/OWNER/observust:latest
 cp examples/config.docker.toml config.toml
 docker compose up -d
 ```
@@ -92,7 +92,7 @@ Compose memakai `network_mode: host`, volume data `/data`, dan mount read-only u
 Untuk menguji image tanpa systemd host, cukup jalankan container dengan config yang tidak memakai sumber journal/D-Bus:
 
 ```bash
-docker run --rm --network host   -v "$PWD/config.toml:/etc/monitoring-rust/config.toml:ro"   -v monitoring-data:/data   ghcr.io/OWNER/monitoring-rust:latest
+docker run --rm --network host   -v "$PWD/config.toml:/etc/observust/config.toml:ro"   -v observust-data:/data   ghcr.io/OWNER/observust:latest
 ```
 
 Catatan penting:
@@ -108,11 +108,11 @@ Catatan penting:
 Unduh tarball dan checksum dari halaman Releases:
 
 ```bash
-sha256sum -c monitoring-rust-x86_64-unknown-linux-gnu.tar.gz.sha256
-tar -tzf monitoring-rust-x86_64-unknown-linux-gnu.tar.gz
+sha256sum -c observust-x86_64-unknown-linux-gnu.tar.gz.sha256
+tar -tzf observust-x86_64-unknown-linux-gnu.tar.gz
 ```
 
-Isi arsip: binary `monitoring-rust`, unit `monitoring-rust.service`, dan README. Tidak ada config atau script tambahan.
+Isi arsip: binary `observust`, unit `observust.service`, dan README. Tidak ada config atau script tambahan.
 
 ## Kompatibilitas
 
@@ -126,7 +126,7 @@ Isi arsip: binary `monitoring-rust`, unit `monitoring-rust.service`, dan README.
 | Gejala | Tindakan |
 | --- | --- |
 | `systemd tidak aktif` | Gunakan `--no-systemd` atau jalankan di host dengan systemd. |
-| `doctor gagal` | Periksa config dan izin `/etc/monitoring-rust` serta `/var/lib/monitoring-rust`; jalankan `monitoring-rust doctor --config ...` manual. |
+| `doctor gagal` | Periksa config dan izin `/etc/observust` serta `/var/lib/observust`; jalankan `observust doctor --config ...` manual. |
 | Port 61234 dipakai | Ubah `[server].listen` di config. |
 | Log journald kosong | Pastikan user service ada di grup `systemd-journal` dan unit systemd yang dituju menulis ke journal. |
 | Docker tidak terdeteksi | Tambahkan akses socket melalui drop-in systemd; jangan memberi akses kepada user yang tidak tepercaya. |

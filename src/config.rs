@@ -494,7 +494,7 @@ fn default_max_sse() -> usize {
 }
 
 fn default_database_path() -> PathBuf {
-    PathBuf::from("/var/lib/monitoring-rust/monitor.db")
+    PathBuf::from("/var/lib/observust/monitor.db")
 }
 
 fn default_retention_days() -> u32 {

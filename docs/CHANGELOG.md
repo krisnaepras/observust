@@ -14,6 +14,7 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 
 ### Diubah
 
+- Nama produk, binary, service, user, path config/data, environment installer, dan image Docker diseragamkan menjadi **Observust**.
 - Port default `listen` menjadi `127.0.0.1:61234` agar tidak bertabrakan dengan port umum framework (8080, 3000, 5173, 8000) dan berada di luar rentang ephemeral Linux.
 
 ### Diperbaiki
@@ -24,7 +25,7 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 
 ### Ditambahkan
 
-- Binary standalone `monitoring-rust` dengan perintah `run`, `doctor`, `--probe-http`, `--config`, dan `--version`.
+- Binary standalone `observust` dengan perintah `run`, `doctor`, `--probe-http`, `--config`, dan `--version`.
 - Kolektor metrik host per detik: CPU, RAM, disk per mount, dan laju jaringan per interface, dengan buffer live 300 sampel.
 - Health check HTTP dari konfigurasi: timeout, redirect `none`, batas 8 probe paralel, transisi dua gagal menjadi **Down**, dan pemulihan satu sukses.
 - Histori SQLite bundled 3.54.1: WAL, migrasi `user_version`, bucket 30 detik, hasil check, transisi status, retensi, dan checkpoint saat shutdown.
@@ -32,7 +33,7 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 - Adapter proses Docker melalui event Engine dan systemd melalui D-Bus/zbus.
 - REST API v1, SSE dengan snapshot/revisi/keepalive/kapasitas, halaman healthz, dan UI React + TanStack Router + uPlot yang tertanam dengan `rust-embed`.
 - Halaman Ringkasan, Layanan, dan Logs dengan scope, rentang waktu, status live, detail entri, jeda Live Tail, dan alur **Lihat log**.
-- Contoh `examples/config.toml`, konfigurasi lokal `examples/config.local.toml`, unit `packaging/monitoring-rust.service`, dan `Makefile` build/test/lint.
+- Contoh `examples/config.toml`, konfigurasi lokal `examples/config.local.toml`, unit `packaging/observust.service`, dan `Makefile` build/test/lint.
 - Lint frontend Biome 2.6 dan typecheck TypeScript 7 pada `make check`.
 - Tes domain, konfigurasi, redaksi, parser log, agregasi metrik, storage, dan paginasi (14 tes).
 - [ADR](decisions/README.md) 0001–0004, [TODO](TODO.md), dan target sumber daya [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa).
