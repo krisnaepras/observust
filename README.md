@@ -2,7 +2,7 @@
 
 Observability untuk satu VPS Linux: metrik host, health check HTTP, dan log Docker atau systemd dalam satu dashboard realtime. Satu service Rust, SQLite lokal, dan UI React tertanam di dalam binary.
 
-**Status proyek** — `v0.2.0` standalone sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Status proyek** — [`v0.2.0`](https://github.com/krisnaepras/observust/releases/tag/v0.2.0) sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, error ingest bertoken, grouping issue, notifikasi webhook/Telegram, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 **Target sumber daya** — lightweight dan high performance: satu binary tanpa database eksternal, buffer berbatas, jalur live terpisah dari histori, dan aset UI tertanam. Anggaran RSS, CPU, startup, ukuran binary, bundle, dan disk ada di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa).
 

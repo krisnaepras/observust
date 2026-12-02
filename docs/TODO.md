@@ -72,7 +72,7 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 - [x] [docs/install.md](install.md) dan [ADR 0005](decisions/0005-installer-systemd.md).
 - [x] Dockerfile multi-arch `amd64`/`arm64`, image GHCR, healthcheck, `compose.yaml`, dan config Docker.
 - [x] [ADR 0006](decisions/0006-docker-multiarch.md) untuk batas dan keamanan kanal Docker.
-- [x] Publikasikan repo dan tag [`v0.1.0`](https://github.com/krisnaepras/observust/releases/tag/v0.1.0); aset, checksum, dan installer real sudah diverifikasi.
+- [x] Publikasikan repo dan tag [`v0.2.0`](https://github.com/krisnaepras/observust/releases/tag/v0.2.0); aset native, checksum, installer, dan manifest GHCR sudah diverifikasi.
 - [x] Verifikasi manifest GHCR publik `amd64`/`arm64` dan image berjalan lokal.
 - [ ] Uji `docker compose up` dengan mount journald/D-Bus pada host systemd.
 - [ ] Uji installer dengan systemd asli di Ubuntu 22.04/24.04, Debian 12, dan Rocky 9.
