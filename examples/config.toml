@@ -2,7 +2,7 @@
 # Salin ke /etc/monitoring-rust/config.toml lalu sesuaikan dengan host.
 
 [server]
-listen = "127.0.0.1:8080"
+listen = "127.0.0.1:61234"
 max_sse_connections = 16
 
 [database]

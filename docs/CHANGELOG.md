@@ -4,6 +4,10 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 
 ## [Unreleased]
 
+### Diubah
+
+- Port default `listen` menjadi `127.0.0.1:61234` agar tidak bertabrakan dengan port umum framework (8080, 3000, 5173, 8000) dan berada di luar rentang ephemeral Linux.
+
 ### Diperbaiki
 
 - Dashboard menampilkan nama zona waktu aktif di dekat scope dan waktu data.
@@ -22,7 +26,7 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 - Halaman Ringkasan, Layanan, dan Logs dengan scope, rentang waktu, status live, detail entri, jeda Live Tail, dan alur **Lihat log**.
 - Contoh `examples/config.toml`, konfigurasi lokal `examples/config.local.toml`, unit `packaging/monitoring-rust.service`, dan `Makefile` build/test/lint.
 - Lint frontend Biome 2.6 dan typecheck TypeScript 7 pada `make check`.
-- Tes domain, konfigurasi, redaksi, parser log, agregasi metrik, storage, dan paginasi (13 tes).
+- Tes domain, konfigurasi, redaksi, parser log, agregasi metrik, storage, dan paginasi (14 tes).
 - [ADR](decisions/README.md) 0001–0004, [TODO](TODO.md), dan target sumber daya [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa).
 
 ### Diubah

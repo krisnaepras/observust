@@ -18,7 +18,7 @@ Operator internal pada satu VPS Linux dapat mengidentifikasi layanan yang bermas
 ## 2. Identitas, konfigurasi, dan akses
 
 - Gunakan `project_id`, `environment`, `service_id`, dan `host_id` sebagai cakupan data. `instance_id` digunakan jika sumber dapat dibedakan per replika. `target_id` mengidentifikasi health check dan `source_id` mengidentifikasi sumber log. Nama tampilan dan nama container dapat berubah tanpa mengganti identitas histori project dan service.
-- Rust membaca TOML dari `MONITOR_CONFIG`, dengan lokasi default `/etc/monitoring-rust/config.toml`. Satu blok `[[services]]` menetapkan identitas layanan. Definisikan check HTTP, satu atau beberapa sumber log, atau keduanya. Validasi ID duplikat dalam cakupannya, pilihan sumber yang saling bertentangan, dan nilai di luar batas saat startup. Konfigurasi diterapkan saat service monitoring dimulai atau direstart.
+- Rust membaca TOML dari `MONITOR_CONFIG`, dengan lokasi default `/etc/monitoring-rust/config.toml` dan listen default `127.0.0.1:61234`. Satu blok `[[services]]` menetapkan identitas layanan. Definisikan check HTTP, satu atau beberapa sumber log, atau keduanya. Validasi ID duplikat dalam cakupannya, pilihan sumber yang saling bertentangan, dan nilai di luar batas saat startup. Konfigurasi diterapkan saat service monitoring dimulai atau direstart.
 - Untuk satu service baru, `project_id`, `service_id`, dan konfigurasi minimal satu sumber adalah field wajib. Jika kosong, `name` menggunakan `service_id` dan `environment` menggunakan `default`. Bentuk `target_id` dari scope stabil untuk satu check jika operator tidak menuliskannya. Lakukan hal yang sama untuk satu `source_id` log. Jika ada beberapa sumber log pada satu layanan, masing-masing memerlukan `source_id` eksplisit agar referensi tetap stabil saat diurutkan ulang.
 - Target pengecekan HTTP berasal dari konfigurasi admin. REST dan SSE memakai kebijakan akses yang sama. Pada deployment awal, bind ke loopback dan akses melalui SSH, atau melalui reverse proxy tepercaya dengan HTTPS dan autentikasi operator. Sumber yang tersedia tetap dibatasi oleh pemetaan server.
 - Konektor Docker Engine diaktifkan bila aksesnya sudah diotorisasi di host. Pilih container dengan nama atau pasangan `compose_project` dan `compose_service`; keduanya memakai adapter Engine yang sama. Untuk container yang sudah memakai driver `journald`, baca log dari journal berdasarkan nama container yang tercatat. Bila sumber event Engine tidak tersedia, tampilkan status proses sebagai **Tidak tersedia** dan terus tampilkan hasil HTTP yang ada. [Otorisasi Docker Engine](https://docs.docker.com/engine/extend/plugins_authorization/) · [Driver journald](https://docs.docker.com/engine/logging/drivers/journald/) · [Label Compose](https://compose-spec.github.io/compose-spec/container_spec.html)
@@ -33,7 +33,7 @@ Contoh di bawah menunjukkan tiga jalur yang bisa dicampur dalam file yang sama. 
 
 ```toml
 [server]
-listen = "127.0.0.1:8080"
+listen = "127.0.0.1:61234"
 
 [database]
 path = "/var/lib/monitoring-rust/monitor.db"

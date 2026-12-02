@@ -27,7 +27,9 @@ make build                 # build frontend lalu binary release
 ./target/release/monitoring-rust run --config examples/config.local.toml
 ```
 
-Buka `http://127.0.0.1:8080`. Konfigurasi lokal memakai database `/tmp/monitoring-rust/monitor.db` dan health check ke endpoint `healthz` sendiri, sehingga bisa dicoba tanpa root. Untuk konfigurasi produksi, salin [examples/config.toml](examples/config.toml) ke `/etc/monitoring-rust/config.toml` lalu sesuaikan path database dan daftar layanan. Tanpa `--config`, konfigurasi dibaca dari `MONITOR_CONFIG` atau `/etc/monitoring-rust/config.toml`. Binary juga mendukung `--help` dan `--version`.
+Buka `http://127.0.0.1:61234`. Konfigurasi lokal memakai database `/tmp/monitoring-rust/monitor.db` dan health check ke endpoint `healthz` sendiri, sehingga bisa dicoba tanpa root. Untuk konfigurasi produksi, salin [examples/config.toml](examples/config.toml) ke `/etc/monitoring-rust/config.toml` lalu sesuaikan path database dan daftar layanan. Tanpa `--config`, konfigurasi dibaca dari `MONITOR_CONFIG` atau `/etc/monitoring-rust/config.toml`. Binary juga mendukung `--help` dan `--version`.
+
+Default `listen` adalah `127.0.0.1:61234`, dipilih di luar port framework umum dan di luar rentang ephemeral Linux. Ubah `[server].listen` bila port tersebut sudah dipakai.
 
 Urutan build penting: aset frontend harus dibangun sebelum `cargo build` agar tertanam di binary. `make build` menangani keduanya; `build.rs` hanya menyediakan placeholder agar `cargo test` tidak gagal saat `web/dist` belum ada.
 
@@ -37,7 +39,7 @@ Satu blok `[[services]]` memuat identitas layanan dan minimal satu sumber: `[ser
 
 ```toml
 [server]
-listen = "127.0.0.1:8080"
+listen = "127.0.0.1:61234"
 
 [database]
 path = "/var/lib/monitoring-rust/monitor.db"
@@ -105,7 +107,7 @@ cargo run -- run --config examples/config.toml
 cd web && npm run dev
 ```
 
-Vite mem-proxy `/api` ke `127.0.0.1:8080`. Halaman memakai TanStack Router, React, dan uPlot; build produksi disajikan oleh Axum melalui `rust-embed`. Lint frontend memakai Biome karena `typescript-eslint` belum mendukung TypeScript 7.
+Vite mem-proxy `/api` ke `127.0.0.1:61234`. Halaman memakai TanStack Router, React, dan uPlot; build produksi disajikan oleh Axum melalui `rust-embed`. Lint frontend memakai Biome karena `typescript-eslint` belum mendukung TypeScript 7.
 
 ## Hasil ukur lokal
 

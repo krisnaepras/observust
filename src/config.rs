@@ -486,7 +486,7 @@ pub fn redact_url(url: &Url) -> String {
 }
 
 fn default_listen() -> String {
-    "127.0.0.1:8080".into()
+    "127.0.0.1:61234".into()
 }
 
 fn default_max_sse() -> usize {
@@ -532,7 +532,7 @@ mod tests {
 
     const SAMPLE: &str = r#"
 [server]
-listen = "127.0.0.1:8080"
+listen = "127.0.0.1:61234"
 
 [database]
 path = "/tmp/monitor.db"
@@ -558,6 +558,26 @@ source_id = "crm-api-log"
 kind = "journal"
 unit = "crm-api.service"
 "#;
+
+    #[test]
+    fn default_listen_is_uncommon_port() {
+        assert_eq!(default_listen(), "127.0.0.1:61234");
+        let config: Config = toml::from_str(
+            "[host]
+id = \"vps-01\"
+
+[[services]]
+project_id = \"p\"
+service_id = \"s\"
+
+[services.check]
+url = \"http://127.0.0.1:9/\"
+",
+        )
+        .unwrap();
+        let catalog = Catalog::from_config(&config).unwrap();
+        assert_eq!(catalog.listen.port(), 61234);
+    }
 
     #[test]
     fn parses_sample_and_defaults() {
