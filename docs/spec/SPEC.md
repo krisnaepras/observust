@@ -113,7 +113,16 @@ Rute berikut adalah baseline implementasi. Versikan bentuk payload dan validasi 
 | `GET /api/v1/services/{service_id}/checks` | Mengambil riwayat health check dan transisi status, dengan scope server dan rentang waktu. |
 | `POST /api/v1/logs/query` | Pencarian baca-saja dengan filter di body. Respons membawa hasil, cursor lanjutan jika ada, dan informasi cakupan atau hasil parsial. |
 | `GET /api/v1/events` | SSE untuk scope aktif. Kirim `snapshot` awal, lalu perubahan. Jika Live Tail dipilih, terima hanya `source_id` yang terdaftar. |
+| `GET /api/v1/healthz` | Pemeriksaan hidup proses untuk supervisor. Mengembalikan revisi snapshot dan waktu pembuatan. |
 | `POST /api/v1/error-events` | Ingest error aplikasi pada tahap 2. Kredensial pengirim mengikat scope dan `event_id` dipakai untuk deduplikasi. |
+
+### Bentuk respons v1
+
+- **snapshot** memuat `schema_version`, `revision`, `generated_at`, `host`, `services`, dan `metric_buffer` berisi maksimal 300 sampel. Setiap layanan memuat `check`, `process`, dan `log_sources`; status yang kedaluwarsa membawa `stale: true`.
+- **metrics** menerima `metric`, `series`, `from`, `to`, `max_points` dan mengembalikan titik `{ at, value, peak }` yang sudah di-downsample. Nilai waktu adalah epoch detik.
+- **checks** mengembalikan hasil check terbaru dan transisi status untuk satu layanan dalam rentang yang diminta.
+- **logs/query** mengembalikan `entries`, `next_cursor`, `partial`, `reason`, dan `scanned`. Cursor bersifat opak, terikat pada sumber dan filter, dan halaman default berisi 100 baris. Batas satu pemindaian adalah 5 detik atau 10.000 baris.
+- Error REST memakai amplop `{ "error": "kode_stabil", "message": "pesan aman" }`. `503` menyertakan `Retry-After`.
 
 ### Perilaku SSE
 
@@ -179,3 +188,19 @@ Angka berikut adalah anggaran rilis, bukan hasil ukur. Semuanya dibuktikan pada 
 | Disk histori | ≤ 500 MB untuk 7 hari | ukuran database setelah uji retensi |
 
 Anggaran ini mengikat implementasi: tanpa database eksternal, tanpa buffer tak terbatas, dan tanpa polling yang lebih rapat dari interval yang dibutuhkan. Jika satu fitur melewati anggaran, ukur penyebabnya sebelum menaikkan angka.
+
+### Hasil ukur lokal
+
+Diukur pada 2026-12-02 di WSL2 Kali (12 vCPU, 7,6 GiB RAM) dengan satu layanan dan fixture log. Ini bukti awal, bukan pengganti uji VPS target.
+
+| Area | Hasil | Anggaran |
+| --- | --- | --- |
+| Binary rilis | 15 MB | ≤ 25 MB |
+| RSS idle | 14,6 MiB | ≤ 64 MiB |
+| RSS 5 koneksi SSE | 10,7–14,6 MiB | ≤ 128 MiB |
+| CPU | 0,1–0,3% satu core | ≤ 2% |
+| Startup sampai `healthz` | 70 ms | ≤ 2 detik |
+| Bundle UI | 125 KB gzip | ≤ 250 KB gzip |
+| SQLite | 3.54.1 | ≥ 3.51.3 |
+
+p95 latensi realtime, RSS pada beban penuh, dan pertumbuhan disk 7 hari masih menunggu pengukuran VPS target.

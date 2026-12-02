@@ -1,53 +1,66 @@
 # TODO
 
 Sumber status pekerjaan tunggal. Perbarui setiap kali pekerjaan dimulai, diblokir, atau selesai.
-Terakhir diperbarui: **2026-12-01**
+Terakhir diperbarui: **2026-12-02**
 
 Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di **Sedang dikerjakan**.
 
 ## Sedang dikerjakan
 
-Belum ada. Pekerjaan berikutnya: **M0 · fondasi proyek**.
+- [ ] Verifikasi lapangan adapter Docker dan systemd pada host Linux dengan daemon aktif.
 
 ## M0 · Fondasi
 
 - [x] Dokumentasi perencanaan v1.1 dan indeks [docs](README.md).
 - [x] [ADR](decisions/README.md) 0001–0004, templat, dan aturan penggantian.
 - [x] Repositori git dengan `.gitignore`, `.gitattributes`, dan `.editorconfig`.
-- [ ] Package Cargo tunggal, `rust-toolchain.toml`, dan `Cargo.lock`.
-- [ ] Profil rilis dengan LTO dan strip; catat ukuran binary awal.
-- [ ] Konfigurasi TOML tervalidasi dan katalog sumber ([SPEC §2](spec/SPEC.md#2-identitas-konfigurasi-dan-akses)).
-- [ ] `monitoring-rust doctor` baca-saja dengan redaksi rahasia ([SPEC §2](spec/SPEC.md#cara-mendaftarkan-project)).
+- [x] Package Cargo tunggal, `rust-toolchain.toml` 1.100.1, dan `Cargo.lock`.
+- [x] Profil rilis LTO + strip; binary 15 MB.
+- [x] Konfigurasi TOML tervalidasi dan katalog sumber ([SPEC §2](spec/SPEC.md#2-identitas-konfigurasi-dan-akses)).
+- [x] `monitoring-rust doctor` baca-saja dengan redaksi rahasia ([SPEC §2](spec/SPEC.md#cara-mendaftarkan-project)).
+- [x] SQLite bundled 3.54.1, WAL, migrasi `user_version`.
 
 ## M1 · Host live
 
-- [ ] Axum menyajikan API, SSE, dan aset UI yang tertanam saat build.
-- [ ] Kolektor host per detik dengan buffer live 300 sampel dan grafik pembuka.
-- [ ] Snapshot dan `metric_sample` melalui SSE; UI pulih setelah koneksi putus.
-- [ ] Uji refresh, reconnect, dan graceful shutdown.
+- [x] Axum menyajikan API, SSE, dan aset UI yang tertanam saat build.
+- [x] Kolektor host per detik dengan buffer live 300 sampel dan grafik pembuka.
+- [x] Snapshot dan `metric_sample` melalui SSE; UI memuat ulang snapshot saat tersambung.
+- [x] Uji refresh, reconnect EventSource, dan graceful shutdown (SIGTERM, drain antrean, checkpoint SQLite).
 
 ## M2 · Health check dan histori
 
-- [ ] Probe HTTP dari konfigurasi dengan timeout, redirect, dan batas paralel.
-- [ ] Fungsi transisi status di domain: dua gagal menjadi **Down**, satu sukses menjadi **Up**, sisanya **Unknown**.
-- [ ] SQLite WAL, migrasi `user_version`, bucket 30 detik, dan retensi 7 hari.
-- [ ] Status serta histori bertahan setelah restart; uji upgrade dari skema sebelumnya.
+- [x] Probe HTTP dari konfigurasi dengan timeout, redirect `none`, dan batas 8 probe paralel.
+- [x] Fungsi transisi status di domain: dua gagal menjadi **Down**, satu sukses menjadi **Up**, sisanya **Unknown**.
+- [x] SQLite WAL, migrasi, bucket 30 detik, retensi 7 hari, dan checkpoint saat shutdown.
+- [x] Status serta histori bertahan setelah restart; pemulihan status dari histori.
+- [ ] Uji upgrade dari skema lama ketika migrasi kedua tersedia.
 
 ## M3 · Log dan event proses
 
-- [ ] Adapter journald: pencarian, Live Tail, dan cursor.
-- [ ] Adapter Docker Engine: selector nama container serta pasangan Compose, termasuk driver `journald`.
-- [ ] Lifecycle systemd lewat zbus dan event Docker; status proses terpisah dari hasil HTTP.
-- [ ] Halaman Logs: filter, paginasi cursor, hasil parsial, jeda, dan alur **Lihat log**.
-- [ ] Uji reconnect, redeploy Compose, batas pesan 16 KiB, dan pelepasan upstream saat tanpa pelanggan.
+- [x] Adapter journald: pencarian, Live Tail, cursor, dan parsing fixture.
+- [x] Adapter Docker Engine: selector nama container serta pasangan Compose, termasuk pemetaan driver journald.
+- [x] Lifecycle systemd lewat zbus dan event Docker; status proses terpisah dari hasil HTTP.
+- [x] Halaman Logs: filter, paginasi cursor, hasil parsial, jeda, dan alur **Lihat log**.
+- [x] Batas pesan 16 KiB dengan penanda dipotong.
+- [ ] Uji host nyata: reconnect journald/Docker, redeploy Compose, dan pelepasan upstream saat pelanggan terakhir keluar.
 
 ## M4 · Uji rilis Linux
 
+- [x] Jalankan alur operator langsung di WSL2: Ringkasan, Layanan, Logs, pencarian, paginasi, Live Tail, dan render desktop.
 - [ ] Jalankan alur operator di VPS target pada desktop, mobile, dan keyboard.
-- [ ] Buktikan p95 ≤ 1 detik dan seluruh anggaran [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa): RSS idle dan 5 tab, CPU, startup, binary, bundle UI, serta disk.
-- [ ] Verifikasi isolasi scope, hasil parsial, retensi, dan konkurensi 1–5 tab.
-- [ ] Sertakan contoh TOML, unit systemd, dan panduan instalasi.
+- [x] Ukur anggaran lokal: binary 15 MB, RSS 14,6 MiB idle, CPU 0,1–0,3%, startup 70 ms, bundle 125 KB gzip.
+- [ ] Buktikan p95 ≤ 1 detik, RSS beban penuh, dan pertumbuhan disk 7 hari di VPS target.
+- [x] Verifikasi isolasi scope, retensi unit, dan 5 koneksi SSE bersamaan.
+- [ ] Uji hasil parsial melalui batas 10.000 baris/5 detik pada sumber nyata.
+- [x] Sertakan contoh TOML, unit systemd, dan panduan instalasi.
 - [ ] Tahap standalone selesai bila semua kriteria di [SPEC §8](spec/SPEC.md#8-kriteria-penerimaan-versi-pertama) terbukti.
+
+## Verifikasi lapangan
+
+- [ ] journald asli dengan ribuan entri dan rotasi.
+- [ ] Docker daemon: log, event lifecycle, container Compose, dan redeploy.
+- [ ] systemd asli: start, stop, restart, dan reconnect D-Bus.
+- [ ] VPS target: beban 20 layanan/100 log per detik, 5 tab, latensi, dan disk 7 hari.
 
 ## Tahap 2 · Errors
 
@@ -71,8 +84,7 @@ Belum ada. Pekerjaan berikutnya: **M0 · fondasi proyek**.
 
 ## Keputusan terbuka
 
-- Angka di [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa) adalah target awal; kunci atau sesuaikan setelah pengukuran M4.
+- Angka di [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa) adalah target awal; kunci atau sesuaikan setelah pengukuran VPS target.
 - Interval 1 detik untuk target kritis hanya dipakai setelah uji beban.
-- Versi SQLite minimum 3.51.3 atau backport resmi perlu dipastikan saat dependensi dikunci.
 - Lisensi proyek belum dipilih; tetapkan sebelum repositori dipublikasikan.
 - Remote git dan CI belum ada; tambahkan saat hosting dan alur rilis ditentukan.

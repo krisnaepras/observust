@@ -2,39 +2,132 @@
 
 Monitoring internal untuk **VPS Linux, layanan HTTP, dan log Docker atau systemd**. Satu service Rust per VPS mengumpulkan data dan menyajikan dashboard. Operator dapat melihat layanan mana yang terganggu, memeriksa kondisi host, dan membuka log di sekitar kejadian.
 
-**Status proyek** — perencanaan v1.1 selesai, implementasi belum dimulai. Status dan langkah berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md). Perintah instalasi ditambahkan saat binary tersedia.
+**Status proyek** — `v0.1.0` standalone sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 **Target sumber daya** — lightweight dan high performance: satu binary tanpa database eksternal, buffer berbatas, jalur live terpisah dari histori, dan aset UI tertanam. Anggaran RSS, CPU, startup, ukuran binary, bundle, dan disk ada di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa).
 
-## Yang dibangun pada versi pertama
+## Kemampuan
 
 | Area | Kemampuan |
 | --- | --- |
-| **Ringkasan** | Kondisi layanan dan grafik CPU, RAM, disk, serta jaringan. Sampel host diperbarui setiap detik. |
-| **Layanan** | Health check HTTP, waktu respons, riwayat gangguan, dan perubahan status proses yang dilaporkan Docker atau systemd. |
-| **Logs** | Cari log per project dan service, filter waktu dan level jika tersedia, serta ikuti baris baru lewat **Live Tail**. Dari gangguan layanan, buka log terkait dengan satu tindakan. |
-| **Deployment** | Satu binary Linux untuk kolektor, Axum, API, dan dashboard. SQLite menyimpan histori di disk lokal. Beberapa aplikasi dan microservice pada satu VPS berbagi instalasi yang sama. |
+| **Ringkasan** | Kondisi layanan dan grafik CPU, RAM, disk, serta jaringan. Sampel host setiap detik, histori agregat 30 detik. |
+| **Layanan** | Health check HTTP, latensi, riwayat hasil dan transisi, serta status proses Docker atau systemd. |
+| **Logs** | Pencarian journald atau Docker Engine, filter level dan kata kunci, paginasi cursor, hasil parsial, dan **Live Tail** per sumber. |
+| **Deployment** | Satu binary Linux dengan UI React tertanam. SQLite lokal, retensi 7 hari, dan `doctor` baca-saja. |
 
-Dashboard menerima data baru dari Axum melalui **Server-Sent Events (SSE)**. Event proses dan log ditampilkan setelah diterima. Health HTTP baru diketahui ketika permintaan check selesai atau timeout. Riwayat metrik disimpan terpisah dalam agregat 30 detik dengan retensi awal 7 hari.
+Dashboard menerima data baru dari Axum melalui **Server-Sent Events (SSE)**. Event proses dan log diteruskan saat diterima. Riwayat metrik dan hasil check disimpan terpisah agar jalur live tidak menunggu penulisan disk.
 
-## Integrasi project
+## Mulai cepat
 
-Instal monitoring **sekali per VPS**. Untuk menambah project, tambahkan satu blok layanan di konfigurasi pusat, jalankan `monitoring-rust doctor`, lalu restart **service monitoring** supaya membaca konfigurasi baru.
+Prasyarat build: Rust stable (dikunci di `rust-toolchain.toml`), Node.js 24+, dan npm. Untuk menjalankan adapter journald/systemd diperlukan host Linux dengan systemd; Docker bersifat opsional.
 
-| Project yang sudah berjalan | Data untuk mendaftarkannya |
-| --- | --- |
-| Website atau API | `project_id`, `service_id`, dan URL yang ingin dicek. Pakai endpoint `/health` jika sudah tersedia. |
-| Docker Compose | Nama project Compose dan nama service. Monitoring menggunakan label bawaan Compose melalui Docker Engine yang sudah diotorisasi. |
-| systemd atau Docker yang sudah memakai journald | Nama unit systemd atau nama container yang tercatat di journal. |
-| Aplikasi yang perlu melaporkan error · tahap 2 | Endpoint HTTP JSON dan token khusus service. Aplikasi dapat memakai HTTP client yang sudah dimilikinya. |
+```bash
+make build                 # build frontend lalu binary release
+./target/release/monitoring-rust doctor --config examples/config.local.toml
+./target/release/monitoring-rust run --config examples/config.local.toml
+```
 
-Monitoring URL dapat dipakai sendiri. Tambahkan sumber log ketika tersedia. Nama tampilan, environment, interval, dan ID target mempunyai nilai bawaan. Project yang sudah menyediakan URL atau menulis ke sumber log yang didukung dapat diintegrasikan lewat konfigurasi monitoring. Lihat [SPEC.md](docs/spec/SPEC.md) untuk contoh setiap jalur.
+Buka `http://127.0.0.1:8080`. Konfigurasi lokal memakai database `/tmp/monitoring-rust/monitor.db` dan health check ke endpoint `healthz` sendiri, sehingga bisa dicoba tanpa root. Untuk konfigurasi produksi, salin [examples/config.toml](examples/config.toml) ke `/etc/monitoring-rust/config.toml` lalu sesuaikan path database dan daftar layanan. Tanpa `--config`, konfigurasi dibaca dari `MONITOR_CONFIG` atau `/etc/monitoring-rust/config.toml`. Binary juga mendukung `--help` dan `--version`.
 
-## Stack
+Urutan build penting: aset frontend harus dibangun sebelum `cargo build` agar tertanam di binary. `make build` menangani keduanya; `build.rs` hanya menyediakan placeholder agar `cargo test` tidak gagal saat `web/dist` belum ada.
 
-- **Server dan kolektor** — satu package Cargo dengan Tokio, Axum, tower-http, sysinfo, dan reqwest. Integrasi Linux menggunakan journalctl, Bollard, dan zbus untuk sumber yang dikonfigurasi.
-- **Penyimpanan** — SQLite lokal melalui tokio-rusqlite, dengan satu jalur tulis. Log mentah tetap disimpan oleh sumber masing-masing.
-- **Dashboard** — React, TypeScript, TanStack Router, Vite, dan uPlot. Aset build ditanam di binary dengan rust-embed dan disajikan oleh Axum. Node.js digunakan untuk build frontend.
+## Konfigurasi
+
+Satu blok `[[services]]` memuat identitas layanan dan minimal satu sumber: `[services.check]`, satu atau beberapa `[[services.logs]]`, atau keduanya. Contoh lengkap ada di [examples/config.toml](examples/config.toml).
+
+```toml
+[server]
+listen = "127.0.0.1:8080"
+
+[database]
+path = "/var/lib/monitoring-rust/monitor.db"
+retention_days = 7
+
+[host]
+id = "vps-01"
+
+[[services]]
+project_id = "crm"
+environment = "production"
+service_id = "api"
+name = "CRM API"
+
+[services.check]
+url = "http://127.0.0.1:3000/health"
+
+[[services.logs]]
+source_id = "crm-api-journal"
+kind = "journal"
+unit = "crm-api.service"
+```
+
+Sumber log:
+
+| `kind` | Selector | Keterangan |
+| --- | --- | --- |
+| `journal` | `unit` atau `container` | Unit systemd dibaca dengan `journalctl`; container memakai `CONTAINER_NAME`. Status proses unit memakai D-Bus systemd. |
+| `docker` | `container` atau `compose_project` + `compose_service` | Log dan event dari Docker Engine. Container dipetakan ulang saat redeploy. |
+
+Konfigurasi divalidasi saat startup dan oleh `doctor`. `doctor` memeriksa direktori data, akses Docker, journald, unit systemd, dan opsional satu probe HTTP per target. Rahasia pada URL diredaksi dari output dan snapshot. Perubahan konfigurasi dibaca setelah service monitoring direstart.
+
+## Deployment systemd
+
+```bash
+sudo install -m 0755 target/release/monitoring-rust /usr/local/bin/
+sudo useradd --system --home /var/lib/monitoring-rust --shell /usr/sbin/nologin monitoring-rust
+sudo install -d -o monitoring-rust -g monitoring-rust /var/lib/monitoring-rust
+sudo install -d -o root -g monitoring-rust /etc/monitoring-rust
+sudo install -m 0640 -o root -g monitoring-rust examples/config.toml /etc/monitoring-rust/config.toml
+sudo install -m 0644 packaging/monitoring-rust.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now monitoring-rust
+sudo journalctl -u monitoring-rust -f
+```
+
+Unit contoh menjalankan proses sebagai user khusus, memberi akses baca `systemd-journal`, dan membatasi filesystem. Untuk Docker Engine, tambahkan grup `docker` sebagai drop-in (akses socket Docker setara dengan akses root) atau gunakan otorisasi Engine yang sesuai. Jangan memberi akses socket kepada user yang tidak tepercaya.
+
+**Keamanan akses.** Default listen adalah loopback. Untuk akses jarak jauh, gunakan SSH tunnel atau reverse proxy tepercaya dengan HTTPS dan autentikasi operator. Repositori ini belum memiliki autentikasi aplikasi; binding ke alamat non-loopback hanya aman di belakang proxy yang menerapkan kebijakan akses. `doctor` mencetak peringatan untuk bind non-loopback.
+
+## Pengembangan
+
+```bash
+make check     # fmt + clippy + cargo test + typecheck frontend
+make web       # npm ci + build produksi frontend
+make test
+```
+
+Untuk UI saat pengembangan:
+
+```bash
+# terminal 1
+cargo run -- run --config examples/config.toml
+# terminal 2
+cd web && npm run dev
+```
+
+Vite mem-proxy `/api` ke `127.0.0.1:8080`. Halaman memakai TanStack Router, React, dan uPlot; build produksi disajikan oleh Axum melalui `rust-embed`. Lint frontend memakai Biome karena `typescript-eslint` belum mendukung TypeScript 7.
+
+## Hasil ukur lokal
+
+Diukur pada WSL2 Kali (12 vCPU, 7.6 GiB RAM) dengan satu layanan dan fixture log; **bukan** VPS target dan belum mewakili beban 20 layanan/100 log per detik.
+
+| Area | Hasil | Anggaran |
+| --- | --- | --- |
+| Binary rilis | 15 MB | ≤ 25 MB |
+| RSS idle | 14,6 MiB | ≤ 64 MiB |
+| CPU | 0,1–0,3% satu core | ≤ 2% |
+| Startup sampai `healthz` | 70 ms | ≤ 2 detik |
+| Bundle UI | 125 KB gzip | ≤ 250 KB gzip |
+| SQLite | 3.54.1 | ≥ 3.51.3 |
+
+p95 latensi realtime, RSS pada beban penuh, dan pertumbuhan disk 7 hari belum diukur pada VPS target. Angka tersebut tetap menjadi kriteria rilis di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa).
+
+## Batas verifikasi v0.1.0
+
+- Adapter journald diuji dengan fixture `journalctl`; belum diuji terhadap journald asli yang berisi ribuan entri.
+- Adapter Docker Engine dan systemd sudah dikompilasi dan diuji tipe, tetapi belum dijalankan pada host dengan daemon Docker atau systemd aktif.
+- Live Tail, paginasi cursor, filter level/kata kunci, dan hasil parsial diuji lokal; redeploy Compose dan reconnect sumber nyata menunggu verifikasi lapangan.
+- Autentikasi aplikasi, notifikasi, dan tahap Errors/Hub-Agent belum termasuk rilis ini.
 
 ## Dokumen repositori
 
@@ -42,13 +135,11 @@ Mulai dari [docs/README.md](docs/README.md) untuk indeks dan aturan pemeliharaan
 
 | Dokumen | Kapan dibaca |
 | --- | --- |
-| [docs/spec/SPEC.md](docs/spec/SPEC.md) | Saat menentukan cakupan, perilaku, kontrak data, dan syarat penerimaan. |
-| [docs/design/DESIGN.md](docs/design/DESIGN.md) | Saat merancang arsitektur, memilih implementasi, atau menentukan penempatan dan interaksi antarmuka. |
-| [docs/decisions/README.md](docs/decisions/README.md) | Saat mempertanyakan atau mengganti keputusan arsitektur. |
-| [docs/TODO.md](docs/TODO.md) | Sebelum memulai pekerjaan dan setelah menyelesaikannya. |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Saat mencari perubahan terakhir atau menyiapkan rilis. |
+| [docs/spec/SPEC.md](docs/spec/SPEC.md) | Cakupan, perilaku, kontrak data/API, dan kriteria penerimaan. |
+| [docs/design/DESIGN.md](docs/design/DESIGN.md) | Arsitektur Rust, adapter sumber, kapasitas, layout, dan interaksi UI. |
+| [docs/decisions/README.md](docs/decisions/README.md) | Keputusan arsitektur dan riwayat penggantiannya. |
+| [docs/TODO.md](docs/TODO.md) | Pekerjaan yang sedang berjalan dan verifikasi lapangan. |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Riwayat perubahan per rilis. |
 | [AGENTS.md](AGENTS.md) | Sebelum mengubah kode, integrasi, pengujian, atau komponen UI. |
 
-## Urutan implementasi
-
-Rilis berjalan bertahap: **Standalone** (metrik, status, dan log), **Errors**, lalu **Hub dan agent**. Cakupan tiap tahap ada di [SPEC §1](docs/spec/SPEC.md#1-tujuan-dan-cakupan); progres dan pekerjaan berikutnya ada di [TODO](docs/TODO.md).
+Rilis berjalan bertahap: **Standalone** (metrik, status, dan log), **Errors**, lalu **Hub dan agent**. Cakupan tiap tahap ada di [SPEC §1](docs/spec/SPEC.md#1-tujuan-dan-cakupan); progres ada di [TODO](docs/TODO.md).

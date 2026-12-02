@@ -34,14 +34,20 @@ flowchart TD
 
 | Lokasi awal | Tanggung jawab |
 | --- | --- |
-| `src/main.rs` dan `src/lib.rs` | Entry point tipis. `main` membaca konfigurasi dan membangun runtime. `lib` memuat modul yang dapat dipanggil integration test. |
-| `src/config` | Pembacaan, validasi, dan katalog host, project, service, target, serta sumber. Dipakai oleh startup dan `doctor`. |
-| `src/model`, `src/metrics`, dan `src/checks` | Identitas, payload bersama, pengukuran dan satuan, serta fungsi transisi status HTTP. Tambahkan file saat kontrak terkait mulai digunakan. |
-| `src/sources` | Adapter lifecycle systemd dan Docker serta pembacaan log. |
-| `src/live` | State terkini, buffer sampel, dan pengelolaan langganan untuk log live. |
-| `src/storage` dan `migrations/` | SQLite, histori, migrasi, retensi, dan snapshot data. |
-| `src/http` | Autentikasi, REST, SSE, batas request dan koneksi, penyajian aset. |
+| `src/main.rs` dan `src/lib.rs` | Entry point tipis, parsing CLI, startup tugas, graceful shutdown. `lib` memuat modul yang dipakai unit test. |
+| `src/config.rs` | Pembacaan TOML, validasi, katalog layanan/sumber, redaksi URL. Dipakai startup dan `doctor`. |
+| `src/model.rs` | Identitas, status, payload API, event, bucket, dan baris histori. |
+| `src/metrics.rs` | Kolektor `sysinfo`, perhitungan laju jaringan, dan agregasi bucket 30 detik. |
+| `src/checks.rs` | Fungsi transisi status HTTP, probe `reqwest`, dan task penjadwalan. |
+| `src/live.rs` | Snapshot bersama, buffer live, `watch`/`broadcast`, dan perhitungan kesegaran. |
+| `src/logs.rs` | Adapter journald dan Docker Engine, parser, cursor, pencarian, dan `LogHub` untuk Live Tail. |
+| `src/process.rs` | Status proses Docker lewat event Engine dan systemd lewat zbus. |
+| `src/storage.rs` dan `migrations/` | SQLite WAL, migrasi, antrean tulis berbatas, kueri histori, retensi, dan checkpoint. |
+| `src/http.rs` | Autentikasi akses tingkat bind, REST, SSE, batas koneksi/request, error, dan aset UI. |
+| `src/doctor.rs` | Diagnosis baca-saja untuk data, Docker, journald, systemd, dan probe HTTP. |
 | `web/` | Router, halaman, komponen antarmuka, serta klien API dan SSE. |
+
+Implementasi `v0.1` menyatukan adapter log di `logs.rs` dan adapter proses di `process.rs` agar batas antarmuka tetap kecil. Ekstrak submodule khusus ketika salah satu file melewati sekitar 800 baris, membutuhkan fixture terpisah, atau memiliki dua konsumen nyata.
 
 Gunakan satu package Cargo dengan Rust edition 2024. Kunci toolchain stable yang dipilih di `rust-toolchain.toml` dan simpan `Cargo.lock`. Mulai dengan file sederhana. Pecah ke subdirektori saat ukuran atau tanggung jawabnya memerlukan itu. Bangun UI pada tahap build, lalu hasilkan binary rilis dengan aset yang tertanam. Axum memberi cache pada aset ber-hash dan melayani fallback SPA hanya untuk navigasi UI.
 
