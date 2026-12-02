@@ -1,0 +1,42 @@
+[package]
+name = "monitoring-rust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Monitoring host, layanan HTTP, dan log untuk satu VPS Linux"
+
+[dependencies]
+anyhow = "1.0"
+async-stream = "0.3"
+axum = { version = "0.8", features = ["json", "macros"] }
+bollard = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+futures-util = "0.3"
+mime_guess = "2.0"
+parking_lot = "0.13"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "http2", "charset", "gzip"] }
+rust-embed = "8.14"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sysinfo = "0.40"
+thiserror = "2.0"
+tokio = { version = "1.54", features = ["full"] }
+tokio-rusqlite = { version = "0.10", features = ["bundled"] }
+tokio-util = "0.7"
+toml = "1.2"
+tower-http = { version = "0.7", features = ["trace", "compression-gzip", "limit"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+url = "2.5"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["tokio", "proxy"] }
+
+[dev-dependencies]
+tempfile = "3.27"
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+codegen-units = 1

@@ -1,0 +1,22 @@
+# Konfigurasi untuk mencoba di workstation tanpa root.
+# Database ditulis ke /tmp dan health check menunjuk ke endpoint healthz sendiri.
+
+[server]
+listen = "127.0.0.1:8080"
+
+[database]
+path = "/tmp/monitoring-rust/monitor.db"
+retention_days = 7
+
+[host]
+id = "local"
+
+[[services]]
+project_id = "demo"
+service_id = "self"
+name = "Monitoring Rust (self check)"
+
+[services.check]
+url = "http://127.0.0.1:8080/api/v1/healthz"
+interval_seconds = 10
+timeout_seconds = 2

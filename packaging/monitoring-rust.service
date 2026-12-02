@@ -1,0 +1,42 @@
+[Unit]
+Description=Monitoring Rust untuk host ini
+Documentation=file:///usr/local/share/doc/monitoring-rust/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=monitoring-rust
+Group=monitoring-rust
+SupplementaryGroups=systemd-journal
+Environment=MONITOR_CONFIG=/etc/monitoring-rust/config.toml
+Environment=MONITOR_LOG=monitoring_rust=info,tower_http=warn
+ExecStart=/usr/local/bin/monitoring-rust run
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+# Direktori database dan file konfigurasi dikelola operator.
+StateDirectory=monitoring-rust
+ReadWritePaths=/var/lib/monitoring-rust
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
+
+# Akses Docker Engine bersifat opsional. Bila dipakai, tambahkan grup docker
+# lewat drop-in dan pastikan akses socket sudah diotorisasi:
+#   [Service]
+#   SupplementaryGroups=systemd-journal docker
+# Jangan memberi akses Docker kepada user yang tidak tepercaya; akses socket
+# setara dengan akses root pada host.

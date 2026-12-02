@@ -1,0 +1,52 @@
+# Konfigurasi contoh Monitoring Rust.
+# Salin ke /etc/monitoring-rust/config.toml lalu sesuaikan dengan host.
+
+[server]
+listen = "127.0.0.1:8080"
+max_sse_connections = 16
+
+[database]
+path = "/var/lib/monitoring-rust/monitor.db"
+retention_days = 7
+
+[host]
+id = "vps-01"
+
+# Website atau API yang bisa dicek lewat HTTP.
+[[services]]
+project_id = "website"
+service_id = "public"
+name = "Website Publik"
+
+[services.check]
+url = "https://example.com/health"
+interval_seconds = 30
+timeout_seconds = 3
+
+# API dengan health check dan log systemd.
+[[services]]
+project_id = "crm"
+environment = "production"
+service_id = "api"
+name = "CRM API"
+
+[services.check]
+url = "http://127.0.0.1:3000/health"
+
+[[services.logs]]
+source_id = "crm-api-journal"
+kind = "journal"
+unit = "crm-api.service"
+
+# Worker yang hanya punya sumber log Docker Compose.
+[[services]]
+project_id = "crm"
+environment = "production"
+service_id = "worker"
+name = "CRM Worker"
+
+[[services.logs]]
+source_id = "crm-worker-docker"
+kind = "docker"
+compose_project = "crm"
+compose_service = "worker"
