@@ -95,7 +95,7 @@ jobs:
             sha256sum "$file" | awk '{print $1}' > "${file}.sha256"
           done
           sha256sum *.tar.gz > SHA256SUMS
-          sed -e "s|__REPO__|${REPOSITORY}|g"               -e "s|__DEFAULT_VERSION__|${GITHUB_REF_NAME#v}|g"               ../install.sh > install.sh
+          sed -e "s|__REPO__|${REPOSITORY}|g"               -e "s|^DEFAULT_VERSION=.*|DEFAULT_VERSION=\"${GITHUB_REF_NAME#v}\"|"               ../install.sh > install.sh
           chmod +x install.sh
           sha256sum install.sh | awk '{print $1}' > install.sh.sha256
           cp ../compose.yaml compose.yaml

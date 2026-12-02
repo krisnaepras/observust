@@ -2,13 +2,10 @@
 set -Eeuo pipefail
 
 # Installer systemd untuk observust.
-# Nilai __REPO__ diganti otomatis oleh workflow rilis dengan owner/repo GitHub.
+# DEFAULT_REPO diganti otomatis oleh workflow rilis dengan owner/repo GitHub.
 DEFAULT_REPO="__REPO__"
-DEFAULT_VERSION="__DEFAULT_VERSION__"
+DEFAULT_VERSION="latest"
 REPO="${OBSERVUST_REPO:-$DEFAULT_REPO}"
-if [ "$DEFAULT_VERSION" = "__DEFAULT_VERSION__" ]; then
-    DEFAULT_VERSION="latest"
-fi
 VERSION="${OBSERVUST_VERSION:-$DEFAULT_VERSION}"
 PREFIX="${OBSERVUST_PREFIX:-/usr/local}"
 CONFIG_DIR="/etc/observust"
@@ -296,9 +293,11 @@ main() {
         [ -f "$checksum_file" ] || die "checksum tidak ditemukan: ${ARCHIVE}.sha256"
         info "mode arsip lokal: $ARCHIVE"
     else
-        if [ "$REPO" = "__REPO__" ] || [ -z "$REPO" ]; then
-            die "installer belum dirender. Gunakan installer dari halaman Releases atau set OBSERVUST_REPO=OWNER/REPO"
-        fi
+        case "$REPO" in
+            __*__|"")
+                die "installer belum dirender. Gunakan installer dari halaman Releases atau set OBSERVUST_REPO=OWNER/REPO"
+                ;;
+        esac
         case "$REPO" in
             */*) ;;
             *) die "--repo harus berformat OWNER/REPO" ;;
