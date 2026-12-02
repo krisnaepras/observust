@@ -4,7 +4,9 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 
 ## [Unreleased]
 
-Belum ada perubahan setelah `0.1.0`.
+### Diperbaiki
+
+- Dashboard menampilkan nama zona waktu aktif di dekat scope dan waktu data.
 
 ## [0.1.0] - 2026-12-02
 

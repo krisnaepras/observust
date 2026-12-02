@@ -2,6 +2,8 @@ import { Link, Outlet, createRootRoute } from "@tanstack/react-router";
 import { useApp } from "./state";
 import { formatTime } from "./format";
 
+const TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export function AppLayout() {
   const { snapshot, error, scope, setScope, streamStatus, streamMessage, refresh } = useApp();
 
@@ -77,6 +79,7 @@ export function AppLayout() {
         </label>
         <div className="scope-meta">
           <span>Host <strong>{snapshot?.host.id ?? "—"}</strong></span>
+          <span>Zona waktu <strong>{TIMEZONE}</strong></span>
           <span>Revisi <strong>{snapshot?.revision ?? 0}</strong></span>
           {snapshot?.host.stale && <span className="warn-text">Data host kedaluwarsa</span>}
           {streamMessage && <span className="warn-text">{streamMessage}</span>}
