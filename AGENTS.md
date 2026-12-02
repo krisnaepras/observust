@@ -13,6 +13,7 @@ Panduan ini berlaku untuk seluruh repositori **Monitoring Rust**. Produk ini ada
 | Bagaimana arsitektur, integrasi, UI/UX, dan layout dibangun? | [docs/design/DESIGN.md](docs/design/DESIGN.md) |
 | Mengapa keputusan arsitektur diambil dan apakah masih berlaku? | [docs/decisions/README.md](docs/decisions/README.md) |
 | Perubahan apa yang sudah terjadi? | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
+| Bagaimana service dipasang dan dirilis? | [docs/install.md](docs/install.md) |
 
 ## Dokumentasi hidup
 

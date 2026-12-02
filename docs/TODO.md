@@ -8,6 +8,7 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 ## Sedang dikerjakan
 
 - [ ] Verifikasi lapangan adapter Docker dan systemd pada host Linux dengan daemon aktif.
+- [ ] Publikasikan repo dan tag `v0.1.0`, lalu uji installer systemd di VM bersih.
 
 ## M0 · Fondasi
 
@@ -62,6 +63,20 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 - [ ] systemd asli: start, stop, restart, dan reconnect D-Bus.
 - [ ] VPS target: beban 20 layanan/100 log per detik, 5 tab, latensi, dan disk 7 hari.
 
+## M5 · Distribusi
+
+- [x] `install.sh` dengan checksum SHA256, user, unit systemd, config awal, rollback binary, upgrade, dan uninstall/purge.
+- [x] Dukungan `--no-systemd`, `--archive`, `--version`, `--prefix`, dan `--dry-run`.
+- [x] Workflow rilis `x86_64`/`aarch64`, tarball, checksum, installer yang dirender, dan GitHub Release.
+- [x] CI fmt/clippy/test, lint/typecheck frontend, shellcheck, dan `bash -n`.
+- [x] [docs/install.md](install.md) dan [ADR 0005](decisions/0005-installer-systemd.md).
+- [x] Dockerfile multi-arch `amd64`/`arm64`, image GHCR, healthcheck, `compose.yaml`, dan config Docker.
+- [x] [ADR 0006](decisions/0006-docker-multiarch.md) untuk batas dan keamanan kanal Docker.
+- [ ] Isi `OWNER`/remote GitHub, dorong tag `v0.1.0`, dan verifikasi aset release.
+- [ ] Uji pull image `amd64`/`arm64` dan `docker compose up` pada host dengan systemd/journald.
+- [ ] Uji installer dengan systemd asli di Ubuntu 22.04/24.04, Debian 12, dan Rocky 9.
+- [ ] Tambahkan paket `.deb`/`.rpm`, signature artefak, dan SBOM.
+
 ## Tahap 2 · Errors
 
 - [ ] `POST /api/v1/error-events` dengan token per service, HTTPS, dan deduplikasi `event_id`.
@@ -87,4 +102,5 @@ Legenda: `[ ]` belum · `[x]` selesai. Pekerjaan yang sedang berjalan dicatat di
 - Angka di [SPEC §9](spec/SPEC.md#9-anggaran-lightweight-dan-performa) adalah target awal; kunci atau sesuaikan setelah pengukuran VPS target.
 - Interval 1 detik untuk target kritis hanya dipakai setelah uji beban.
 - Lisensi proyek belum dipilih; tetapkan sebelum repositori dipublikasikan.
-- Remote git dan CI belum ada; tambahkan saat hosting dan alur rilis ditentukan.
+- Remote git dan URL installer publik belum ditentukan.
+- Signature artefak dan paket `.deb`/`.rpm` ditunda sampai kanal rilis stabil.

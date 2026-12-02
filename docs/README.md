@@ -6,6 +6,7 @@ Indeks dokumen. Tujuan produk dan cara memulai ada di [README](../README.md); at
 
 | Dokumen | Isi | Dibaca saat |
 | --- | --- | --- |
+| [install.md](install.md) | Cara memasang, upgrade, dan uninstall service. | Saat menyiapkan host atau rilis. |
 | [spec/SPEC.md](spec/SPEC.md) | Perilaku produk, kontrak data dan API, kriteria penerimaan. | Menentukan cakupan atau mengubah kontrak. |
 | [design/DESIGN.md](design/DESIGN.md) | Arsitektur Rust, adapter sumber, kapasitas, layout dan interaksi UI. | Merancang implementasi atau tampilan. |
 | [decisions/README.md](decisions/README.md) | Keputusan arsitektur yang diterima, status, dan riwayat penggantiannya. | Saat mempertanyakan atau mengganti keputusan. |

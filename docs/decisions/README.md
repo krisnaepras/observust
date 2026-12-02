@@ -22,5 +22,7 @@ Tulis saat keputusan mengubah arsitektur, penyimpanan, protokol, atau alur opera
 | [0002](0002-sse-untuk-realtime.md) | SSE untuk pembaruan realtime, REST untuk permintaan | Diterima |
 | [0003](0003-sqlite-lokal-untuk-histori.md) | SQLite lokal untuk histori, log mentah tetap di sumber | Diterima |
 | [0004](0004-log-langsung-dari-sumber.md) | Log dibaca langsung dari journald atau Docker Engine | Diterima |
+| [0005](0005-installer-systemd.md) | Distribusi lewat installer systemd dan GitHub Releases | Diterima |
+| [0006](0006-docker-multiarch.md) | Image Docker multi-arch sebagai kanal sekunder | Diterima |
 
 Templat: [0000-template.md](0000-template.md).

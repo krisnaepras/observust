@@ -1,6 +1,5 @@
 [Unit]
 Description=Monitoring Rust untuk host ini
-Documentation=file:///usr/local/share/doc/monitoring-rust/README.md
 After=network-online.target
 Wants=network-online.target
 
@@ -18,6 +17,7 @@ TimeoutStopSec=15
 
 # Direktori database dan file konfigurasi dikelola operator.
 StateDirectory=monitoring-rust
+StateDirectoryMode=0750
 ReadWritePaths=/var/lib/monitoring-rust
 NoNewPrivileges=true
 PrivateTmp=true

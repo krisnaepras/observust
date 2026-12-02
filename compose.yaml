@@ -1,0 +1,25 @@
+services:
+  monitoring:
+    image: ${MONITORING_RUST_IMAGE:-ghcr.io/OWNER/monitoring-rust:latest}
+    container_name: monitoring-rust
+    restart: unless-stopped
+    # Network host membuat health check dan metrik jaringan mengikuti host.
+    network_mode: host
+    volumes:
+      - ./config.toml:/etc/monitoring-rust/config.toml:ro
+      - monitoring-data:/data
+      - /var/log/journal:/var/log/journal:ro
+      - /run/systemd/journal:/run/systemd/journal:ro
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  monitoring-data:

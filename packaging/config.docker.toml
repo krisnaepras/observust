@@ -1,0 +1,25 @@
+# Konfigurasi default image Docker.
+# Salin ke config.toml di host lalu sesuaikan layanan dan sumber log.
+# Database berada di volume /data; dashboard mendengarkan di dalam container.
+
+[server]
+listen = "127.0.0.1:61234"
+max_sse_connections = 16
+
+[database]
+path = "/data/monitor.db"
+retention_days = 7
+
+[host]
+id = "docker-host"
+
+# Self-check agar dashboard tidak kosong saat pertama dijalankan.
+[[services]]
+project_id = "demo"
+service_id = "self"
+name = "Monitoring Rust (self check)"
+
+[services.check]
+url = "http://127.0.0.1:61234/api/v1/healthz"
+interval_seconds = 10
+timeout_seconds = 2

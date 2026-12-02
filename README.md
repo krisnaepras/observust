@@ -17,9 +17,29 @@ Monitoring internal untuk **VPS Linux, layanan HTTP, dan log Docker atau systemd
 
 Dashboard menerima data baru dari Axum melalui **Server-Sent Events (SSE)**. Event proses dan log diteruskan saat diterima. Riwayat metrik dan hasil check disimpan terpisah agar jalur live tidak menunggu penulisan disk.
 
-## Mulai cepat
+## Instal
 
-Prasyarat build: Rust stable (dikunci di `rust-toolchain.toml`), Node.js 24+, dan npm. Untuk menjalankan adapter journald/systemd diperlukan host Linux dengan systemd; Docker bersifat opsional.
+Rilis menyediakan installer systemd dengan verifikasi checksum, upgrade, dan uninstall:
+
+```bash
+# Ganti OWNER dengan organisasi/user GitHub setelah repo dipublikasikan.
+curl -fsSL https://github.com/OWNER/monitoring-rust/releases/latest/download/install.sh | sudo bash
+```
+
+Installer memasang binary, user, direktori, unit systemd, dan config awal. Service tidak dijalankan sampai config diisi; tambahkan `--start` jika ingin langsung mengaktifkannya. Detail opsi, upgrade, uninstall, dan troubleshooting ada di [docs/install.md](docs/install.md).
+
+Docker multi-arch (`amd64`/`arm64`) tersedia untuk host Linux:
+
+```bash
+cp examples/config.docker.toml config.toml
+docker compose up -d
+```
+
+Image GHCR dan catatan batas metrik host di container ada di [docs/install.md#docker](docs/install.md#docker).
+
+## Build dari source
+
+Prasyarat: Rust stable (dikunci di `rust-toolchain.toml`), Node.js 24+, dan npm. Untuk menjalankan adapter journald/systemd diperlukan host Linux dengan systemd; Docker bersifat opsional.
 
 ```bash
 make build                 # build frontend lalu binary release
@@ -137,6 +157,7 @@ Mulai dari [docs/README.md](docs/README.md) untuk indeks dan aturan pemeliharaan
 
 | Dokumen | Kapan dibaca |
 | --- | --- |
+| [docs/install.md](docs/install.md) | Instalasi systemd, upgrade, uninstall, dan troubleshooting. |
 | [docs/spec/SPEC.md](docs/spec/SPEC.md) | Cakupan, perilaku, kontrak data/API, dan kriteria penerimaan. |
 | [docs/design/DESIGN.md](docs/design/DESIGN.md) | Arsitektur Rust, adapter sumber, kapasitas, layout, dan interaksi UI. |
 | [docs/decisions/README.md](docs/decisions/README.md) | Keputusan arsitektur dan riwayat penggantiannya. |

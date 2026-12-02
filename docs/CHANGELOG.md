@@ -4,6 +4,14 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 
 ## [Unreleased]
 
+### Ditambahkan
+
+- `install.sh` untuk instalasi systemd: verifikasi SHA256, pembuatan user/direktori/config, unit systemd, doctor sebagai user service, rollback binary, upgrade, uninstall, `--purge`, dan `--no-systemd`.
+- Workflow rilis GitHub Actions untuk `x86_64`/`aarch64`, tarball, checksum, dan `install.sh` yang dirender dengan nama repo.
+- Workflow CI untuk Rust, frontend, shellcheck installer, dan `bash -n`.
+- Image Docker multi-arch `linux/amd64`/`linux/arm64` dengan healthcheck, `compose.yaml`, config Docker, dan publish GHCR.
+- [docs/install.md](install.md), [ADR 0005](decisions/0005-installer-systemd.md), dan [ADR 0006](decisions/0006-docker-multiarch.md).
+
 ### Diubah
 
 - Port default `listen` menjadi `127.0.0.1:61234` agar tidak bertabrakan dengan port umum framework (8080, 3000, 5173, 8000) dan berada di luar rentang ephemeral Linux.
