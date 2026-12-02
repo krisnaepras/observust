@@ -81,7 +81,7 @@ Image tersedia multi-arch di GHCR untuk `linux/amd64` dan `linux/arm64` (setelah
 
 ```bash
 docker pull ghcr.io/krisnaepras/observust:latest
-cp examples/config.docker.toml config.toml
+cp packaging/config.docker.toml config.toml
 docker compose up -d
 ```
 

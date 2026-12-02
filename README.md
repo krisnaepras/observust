@@ -1,12 +1,8 @@
 # Observust
 
-[![CI](https://github.com/krisnaepras/observust/actions/workflows/ci.yml/badge.svg)](https://github.com/krisnaepras/observust/actions/workflows/ci.yml)
-[![Release](https://github.com/krisnaepras/observust/actions/workflows/release.yml/badge.svg)](https://github.com/krisnaepras/observust/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+Observability untuk satu VPS Linux: metrik host, health check HTTP, dan log Docker atau systemd dalam satu dashboard realtime. Satu service Rust, SQLite lokal, dan UI React tertanam di dalam binary.
 
-Monitoring internal untuk **VPS Linux, layanan HTTP, dan log Docker atau systemd**. Satu service Rust per VPS mengumpulkan data dan menyajikan dashboard. Operator dapat melihat layanan mana yang terganggu, memeriksa kondisi host, dan membuka log di sekitar kejadian.
-
-**Status proyek** — [`v0.1.0`](https://github.com/krisnaepras/observust/releases/tag/v0.1.0) standalone sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Status proyek** — `v0.1.0` standalone sudah berjalan: metrik host live, health check HTTP, histori SQLite, pencarian log, Live Tail, dan UI tertanam dalam satu binary. Status dan pekerjaan berikutnya ada di [docs/TODO.md](docs/TODO.md); perubahan terakhir di [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 **Target sumber daya** — lightweight dan high performance: satu binary tanpa database eksternal, buffer berbatas, jalur live terpisah dari histori, dan aset UI tertanam. Anggaran RSS, CPU, startup, ukuran binary, bundle, dan disk ada di [SPEC §9](docs/spec/SPEC.md#9-anggaran-lightweight-dan-performa).
 
@@ -21,42 +17,78 @@ Monitoring internal untuk **VPS Linux, layanan HTTP, dan log Docker atau systemd
 
 Dashboard menerima data baru dari Axum melalui **Server-Sent Events (SSE)**. Event proses dan log diteruskan saat diterima. Riwayat metrik dan hasil check disimpan terpisah agar jalur live tidak menunggu penulisan disk.
 
-## Instal
+## Mulai cepat
 
-Rilis menyediakan installer systemd dengan verifikasi checksum, upgrade, dan uninstall:
+### Opsi 1 — Installer systemd
 
 ```bash
 curl -fsSL https://github.com/krisnaepras/observust/releases/latest/download/install.sh | sudo bash
 ```
 
-Installer memasang binary, user, direktori, unit systemd, dan config awal. Service tidak dijalankan sampai config diisi; tambahkan `--start` jika ingin langsung mengaktifkannya. Detail opsi, upgrade, uninstall, dan troubleshooting ada di [docs/install.md](docs/install.md).
-
-Docker multi-arch (`amd64`/`arm64`) tersedia untuk host Linux:
+Installer memverifikasi checksum SHA256, memasang binary ke `/usr/local/bin/observust`, membuat user sistem `observust`, direktori config/data, dan unit systemd. Config awal ditulis hanya jika belum ada; service tidak dijalankan sampai config diisi.
 
 ```bash
-cp examples/config.docker.toml config.toml
+sudoedit /etc/observust/config.toml
+sudo observust doctor --config /etc/observust/config.toml
+sudo systemctl enable --now observust
+```
+
+Tambahkan `--start` agar installer mengaktifkan service setelah `doctor` berhasil:
+
+```bash
+curl -fsSL https://github.com/krisnaepras/observust/releases/latest/download/install.sh \
+  | sudo bash -s -- --start
+```
+
+Dashboard tersedia di `http://127.0.0.1:61234`.
+
+| Opsi installer | Fungsi |
+| --- | --- |
+| `--version 0.1.0` | Pasang tag tertentu, bukan `latest`. |
+| `--start` | Aktifkan dan jalankan service setelah `doctor` berhasil. |
+| `--no-systemd` | Hanya pasang binary; tanpa user, config, dan unit systemd. |
+| `--prefix PATH` | Lokasi binary selain `/usr/local`. |
+| `--dry-run` | Cetak rencana tanpa mengubah sistem. |
+| `--uninstall [--purge]` | Hentikan service dan hapus binary/unit; `--purge` juga menghapus config, database, dan user. |
+
+Daftar opsi lengkap, upgrade, dan troubleshooting ada di [docs/install.md](docs/install.md).
+
+### Opsi 2 — Docker Compose
+
+```bash
+cp packaging/config.docker.toml config.toml
 docker compose up -d
 ```
 
-Image GHCR dan catatan batas metrik host di container ada di [docs/install.md#docker](docs/install.md#docker).
+Image multi-arch `ghcr.io/krisnaepras/observust:latest` tersedia untuk `linux/amd64` dan `linux/arm64`. Compose memakai `network_mode: host`, volume data `/data`, dan mount read-only untuk journald, D-Bus, serta Docker socket.
 
-## Build dari source
+Container berjalan sebagai root karena akses journald dan Docker socket memerlukan izin host. Metrik disk mengikuti mount yang terlihat container; untuk metrik host lengkap dan isolasi terbaik, gunakan instalasi native. Detail ada di [docs/install.md#docker](docs/install.md#docker).
 
-Prasyarat: Rust stable (dikunci di `rust-toolchain.toml`), Node.js 24+, dan npm. Untuk menjalankan adapter journald/systemd diperlukan host Linux dengan systemd; Docker bersifat opsional.
+### Opsi 3 — Coba dari source
+
+Prasyarat: Rust stable (dikunci di `rust-toolchain.toml`), Node.js 24+, dan npm.
 
 ```bash
-make build                 # build frontend lalu binary release
+make build
 ./target/release/observust doctor --config examples/config.local.toml
 ./target/release/observust run --config examples/config.local.toml
 ```
 
-Buka `http://127.0.0.1:61234`. Konfigurasi lokal memakai database `/tmp/observust/monitor.db` dan health check ke endpoint `healthz` sendiri, sehingga bisa dicoba tanpa root. Untuk konfigurasi produksi, salin [examples/config.toml](examples/config.toml) ke `/etc/observust/config.toml` lalu sesuaikan path database dan daftar layanan. Tanpa `--config`, konfigurasi dibaca dari `MONITOR_CONFIG` atau `/etc/observust/config.toml`. Binary juga mendukung `--help` dan `--version`.
+Config lokal memakai database `/tmp/observust/monitor.db` dan health check ke endpoint `healthz` sendiri, sehingga bisa dicoba tanpa root. Adapter journald/systemd memerlukan host Linux dengan systemd; Docker bersifat opsional.
 
-Default `listen` adalah `127.0.0.1:61234`, dipilih di luar port framework umum dan di luar rentang ephemeral Linux. Ubah `[server].listen` bila port tersebut sudah dipakai.
+## Pemakaian
 
-Urutan build penting: aset frontend harus dibangun sebelum `cargo build` agar tertanam di binary. `make build` menangani keduanya; `build.rs` hanya menyediakan placeholder agar `cargo test` tidak gagal saat `web/dist` belum ada.
+| Perintah | Fungsi |
+| --- | --- |
+| `observust run [--config PATH]` | Jalankan kolektor, API, SSE, dan dashboard. |
+| `observust doctor [--probe-http] [--config PATH]` | Periksa config, direktori data, akses Docker/journald/unit systemd, dan opsional satu probe HTTP per target. |
+| `observust --version`, `observust --help` | Tampilkan versi atau bantuan. |
 
-## Konfigurasi
+Tanpa `--config`, konfigurasi dibaca dari `MONITOR_CONFIG` atau `/etc/observust/config.toml`. Config divalidasi sebelum perintah berjalan; `doctor` bersifat baca-saja dan meredaksi rahasia dari output.
+
+Dashboard memiliki tiga halaman: **Ringkasan** (metrik host), **Layanan** (health check dan status proses), serta **Logs** (pencarian, filter, paginasi, dan Live Tail). Status koneksi realtime ditampilkan jelas; data histori tetap dapat dibuka saat koneksi live terputus.
+
+### Konfigurasi
 
 Satu blok `[[services]]` memuat identitas layanan dan minimal satu sumber: `[services.check]`, satu atau beberapa `[[services.logs]]`, atau keduanya. Contoh lengkap ada di [examples/config.toml](examples/config.toml).
 
@@ -93,9 +125,11 @@ Sumber log:
 | `journal` | `unit` atau `container` | Unit systemd dibaca dengan `journalctl`; container memakai `CONTAINER_NAME`. Status proses unit memakai D-Bus systemd. |
 | `docker` | `container` atau `compose_project` + `compose_service` | Log dan event dari Docker Engine. Container dipetakan ulang saat redeploy. |
 
-Konfigurasi divalidasi saat startup dan oleh `doctor`. `doctor` memeriksa direktori data, akses Docker, journald, unit systemd, dan opsional satu probe HTTP per target. Rahasia pada URL diredaksi dari output dan snapshot. Perubahan konfigurasi dibaca setelah service monitoring direstart.
+Konfigurasi divalidasi saat startup dan oleh `doctor`. Perubahan konfigurasi dibaca setelah service monitoring direstart.
 
-## Deployment systemd
+## Instalasi manual systemd
+
+Alternatif jika tidak memakai installer:
 
 ```bash
 sudo install -m 0755 target/release/observust /usr/local/bin/
@@ -111,12 +145,16 @@ sudo journalctl -u observust -f
 
 Unit contoh menjalankan proses sebagai user khusus, memberi akses baca `systemd-journal`, dan membatasi filesystem. Untuk Docker Engine, tambahkan grup `docker` sebagai drop-in (akses socket Docker setara dengan akses root) atau gunakan otorisasi Engine yang sesuai. Jangan memberi akses socket kepada user yang tidak tepercaya.
 
-**Keamanan akses.** Default listen adalah loopback. Untuk akses jarak jauh, gunakan SSH tunnel atau reverse proxy tepercaya dengan HTTPS dan autentikasi operator. Repositori ini belum memiliki autentikasi aplikasi; binding ke alamat non-loopback hanya aman di belakang proxy yang menerapkan kebijakan akses. `doctor` mencetak peringatan untuk bind non-loopback.
+## Keamanan
+
+Default listen adalah loopback. Untuk akses jarak jauh, gunakan SSH tunnel atau reverse proxy tepercaya dengan HTTPS dan autentikasi operator. Repositori ini belum memiliki autentikasi aplikasi; binding ke alamat non-loopback hanya aman di belakang proxy yang menerapkan kebijakan akses. `doctor` mencetak peringatan untuk bind non-loopback.
+
+Jangan membuka dashboard langsung ke internet. Laporkan kerentanan sesuai [SECURITY.md](SECURITY.md), bukan lewat issue publik.
 
 ## Pengembangan
 
 ```bash
-make check     # fmt + clippy + cargo test + typecheck frontend
+make check     # fmt + clippy + cargo test + shellcheck installer + lint/typecheck frontend
 make web       # npm ci + build produksi frontend
 make test
 ```
@@ -125,12 +163,14 @@ Untuk UI saat pengembangan:
 
 ```bash
 # terminal 1
-cargo run -- run --config examples/config.toml
+cargo run --locked -- run --config examples/config.local.toml
 # terminal 2
 cd web && npm run dev
 ```
 
 Vite mem-proxy `/api` ke `127.0.0.1:61234`. Halaman memakai TanStack Router, React, dan uPlot; build produksi disajikan oleh Axum melalui `rust-embed`. Lint frontend memakai Biome karena `typescript-eslint` belum mendukung TypeScript 7.
+
+Urutan build penting: aset frontend harus dibangun sebelum `cargo build` agar tertanam di binary. `make build` menangani keduanya; `build.rs` hanya menyediakan placeholder agar `cargo test` tidak gagal saat `web/dist` belum ada.
 
 ## Hasil ukur lokal
 
@@ -160,12 +200,17 @@ Mulai dari [docs/README.md](docs/README.md) untuk indeks dan aturan pemeliharaan
 
 | Dokumen | Kapan dibaca |
 | --- | --- |
-| [docs/install.md](docs/install.md) | Instalasi systemd, upgrade, uninstall, dan troubleshooting. |
+| [docs/install.md](docs/install.md) | Instalasi systemd, Docker, upgrade, uninstall, dan troubleshooting. |
 | [docs/spec/SPEC.md](docs/spec/SPEC.md) | Cakupan, perilaku, kontrak data/API, dan kriteria penerimaan. |
 | [docs/design/DESIGN.md](docs/design/DESIGN.md) | Arsitektur Rust, adapter sumber, kapasitas, layout, dan interaksi UI. |
 | [docs/decisions/README.md](docs/decisions/README.md) | Keputusan arsitektur dan riwayat penggantiannya. |
 | [docs/TODO.md](docs/TODO.md) | Pekerjaan yang sedang berjalan dan verifikasi lapangan. |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Riwayat perubahan per rilis. |
+| [SECURITY.md](SECURITY.md) | Cara melaporkan kerentanan dan catatan keamanan. |
 | [AGENTS.md](AGENTS.md) | Sebelum mengubah kode, integrasi, pengujian, atau komponen UI. |
 
 Rilis berjalan bertahap: **Standalone** (metrik, status, dan log), **Errors**, lalu **Hub dan agent**. Cakupan tiap tahap ada di [SPEC §1](docs/spec/SPEC.md#1-tujuan-dan-cakupan); progres ada di [TODO](docs/TODO.md).
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).

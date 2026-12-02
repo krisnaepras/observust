@@ -4,7 +4,10 @@ Perubahan penting untuk operator dan kontributor. Format mengikuti [Keep a Chang
 
 ## [Unreleased]
 
-Belum ada perubahan setelah `0.1.0`.
+### Diubah
+
+- README diselaraskan dengan nama Observust, URL installer dan image GHCR `krisnaepras/observust`, perintah CLI, serta jalur config Docker.
+- Path contoh config Docker di [install.md](install.md) diperbaiki menjadi `packaging/config.docker.toml`.
 
 ## [0.1.0] - 2026-12-02
 
